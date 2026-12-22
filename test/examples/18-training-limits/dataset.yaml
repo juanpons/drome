@@ -1,0 +1,9 @@
+# UC1 run 3 (2026-11-16). The held-out cases, one item a case: drafted by job uc1r3-cases
+# (Sonnet, from the incidents) and kept case by case by the session on the owner's word (*You do
+# it*). `evaluation-only`: only a check reads it, never a training node (FS-164). Public, as the
+# incidents are; trusted, as each kept case was reviewed against its incident.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: uc1r3-cases, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [evaluation-only], integrity: trusted }

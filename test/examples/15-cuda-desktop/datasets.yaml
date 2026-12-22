@@ -1,0 +1,28 @@
+# Example 15's Datasets, all public, as example 13's:
+#   cuda15-seeds            example 13's 103 seed manifests (../13-pretrain/seeds/, one per item)
+#   cuda15-text             the pretraining corpus, appended by job cuda15-corpora
+#   cuda15-examples         the repair examples, appended by job cuda15-corpora
+#   cuda15-tiny-pretrained  cuda15-pretrain's weights, posted as item 1 (model.yaml)
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: cuda15-seeds, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: cuda15-text, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: cuda15-examples, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: cuda15-tiny-pretrained, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }

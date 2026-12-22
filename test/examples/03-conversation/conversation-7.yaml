@@ -1,0 +1,11 @@
+# Iteration 7's conversation (2026-11-24): as examples-chat-6, new so that its members receive no
+# earlier iteration's messages (FS-404). Held by the agora drome starts for itself (area 10.10).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-chat-7, version: 1 }
+spec:
+  description: Example 3, iteration 7, models choosing a name until every member agrees.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

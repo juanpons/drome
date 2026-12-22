@@ -1,0 +1,13 @@
+{
+  "cpus": 6,
+  "memoryMiB": 12288,
+  "diskMiB": 60000,
+  "gpus": [
+    {
+      "kind": "gtx1650",
+      "devices": ["/dev/dxg"],
+      "libraries": ["/usr/lib/wsl"],
+      "backend": "cuda"
+    }
+  ]
+}

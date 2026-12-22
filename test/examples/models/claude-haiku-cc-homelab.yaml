@@ -1,0 +1,16 @@
+# Claude Haiku through Claude Code on homelab (area 1.11, OQ-51): drome runs `claude -p` once per
+# request, with the owner's subscription login copied to <state>/claude-code/ (FS-534), Claude
+# Code 2.1.316 as measured (FS-539). No credential: the login is not a Secret (FS-531). Outside,
+# since Anthropic serves it; price 0, the subscription's marginal cost (FS-540), with the cost
+# claude reports recorded beside it as claudeCostUsd.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: claude-haiku-cc-homelab, version: 1 }
+spec:
+  endpoint: "claude-code:"
+  model: haiku
+  claudeCode: { version: "2.1.316" }
+  outside: true
+  contextWindow: 200000
+  timeoutSeconds: 300
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

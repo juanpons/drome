@@ -1,0 +1,17 @@
+# UC1 run 3 (2026-11-16): the model UC1 trains, made new for this run (run 2's uc1-assistant and
+# openwrt-base are left as they were). Version 1 is the untrained base: Qwen3.5-4B as served by
+# homelab's llama-server on :8093, with its weights packed by academia (qwen35-4b-weights, item
+# 1e7a35e0…), so the trained version 2 is compared with it (drome-train-model, "Getting the data
+# in"). The R&D pairs are written on uc1r3-assistant@1 too: the private material stays on it.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: uc1r3-assistant, version: 1 }
+spec:
+  endpoint: http://127.0.0.1:8093/v1
+  model: /home/ubuntu/models/Qwen3.5-4B-Q4_K_M.gguf     # the id the server lists
+  weights: 1e7a35e031b0a0c104853534b3d27c5cd004864682ce60f2997bbd54f4fa20eb
+  timeoutSeconds: 300
+  price: { inputPerMTok: 0, outputPerMTok: 0 }
+  # llama-server runs with --ctx-size 32768 and no --parallel: its slots share one context, so one
+  # request at a time (README: "One R&D part at a time"); drome queues the rest (#286).
+  concurrency: 1

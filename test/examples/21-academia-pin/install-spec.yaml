@@ -1,0 +1,4 @@
+# The server's part of the Tool `academia` (FS-894's `--spec`): one Arc GPU for each call's unit,
+# and the wait and limits of example 19's `train`. `stateMiB` is given with `--state-mib`.
+resources: { gpus: 1, gpuKind: arc, cpus: 4, memoryMiB: 8192, diskMiB: 8000, maxWaitSeconds: 600 }
+maxRunSeconds: 3600

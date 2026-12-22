@@ -1,0 +1,94 @@
+[
+ {
+  "name": "case-01",
+  "request": "Write a drome job where gemma4-12b-pc writes a limerick about a cat that likes the server room. Spend at most 0.03 dollars.",
+  "expect": [
+   "spec.nodes[*].model=gemma4-12b-pc",
+   "spec.budget.costCapUsd=0.03"
+  ]
+ },
+ {
+  "name": "case-02",
+  "request": "Make a job on qwen38-27b-homelab that lists five things to check before upgrading Ubuntu, with a deadline of 1200 seconds and a cost cap of 0.04 USD.",
+  "expect": [
+   "spec.nodes[*].model=qwen38-27b-homelab",
+   "spec.budget.deadlineSeconds=1200",
+   "spec.budget.costCapUsd=0.04"
+  ]
+ },
+ {
+  "name": "case-03",
+  "request": "I want ornith10-9b-homelab to draft a polite email declining a meeting, and gpt-oss-120b-groq to review the draft. Budget 0.06 dollars.",
+  "expect": [
+   "spec.nodes[*].model=ornith10-9b-homelab",
+   "spec.nodes[*].model=gpt-oss-120b-groq",
+   "spec.nodes[*].inputs[*].from",
+   "spec.budget.costCapUsd=0.06"
+  ]
+ },
+ {
+  "name": "case-04",
+  "request": "Write a job whose answer from deepcoder-14b-pc, a Python function that reverses a string, must pass the Check nonempty to be accepted. Cap it at 0.02 dollars.",
+  "expect": [
+   "spec.nodes[*].model=deepcoder-14b-pc",
+   "spec.nodes[*].output.checks[*]=nonempty",
+   "spec.accepts.checks[*]=nonempty"
+  ]
+ },
+ {
+  "name": "case-05",
+  "request": "Ask gpt-oss-20b-groq, devstral2-24b-homelab and gemma4-12b-pc each for a name for a cat, then have qwen35-4b-homelab pick the best one. At most 0.08 USD.",
+  "expect": [
+   "spec.nodes[*].model=gpt-oss-20b-groq",
+   "spec.nodes[*].model=devstral2-24b-homelab",
+   "spec.nodes[*].model=qwen35-4b-homelab",
+   "spec.budget.costCapUsd=0.08"
+  ]
+ },
+ {
+  "name": "case-06",
+  "request": "Create a drome job named garden-plan using claude-haiku55-anthropic to plan a small vegetable garden, with at most 0.15 dollars.",
+  "expect": [
+   "metadata.name=garden-plan",
+   "spec.nodes[*].model=claude-haiku55-anthropic",
+   "spec.budget.costCapUsd=0.15"
+  ]
+ },
+ {
+  "name": "case-07",
+  "request": "Job please: have gpt54-nano-openai write a short thank-you note to a neighbour. No more than 0.01 dollars and 120 seconds.",
+  "expect": [
+   "spec.nodes[*].model=gpt54-nano-openai",
+   "spec.budget.costCapUsd=0.01",
+   "spec.budget.deadlineSeconds=120"
+  ]
+ },
+ {
+  "name": "case-08",
+  "request": "Write a job where devstral2-24b-homelab writes a Dockerfile for a Flask app; if it lacks the capability, let drome try qwen38-27b-homelab and gpt-oss-120b-groq. Cap 0.2 dollars.",
+  "expect": [
+   "spec.nodes[*].model=devstral2-24b-homelab",
+   "spec.nodes[*].recovery.capability.pool[*]=qwen38-27b-homelab",
+   "spec.budget.costCapUsd=0.2"
+  ]
+ },
+ {
+  "name": "case-09",
+  "request": "Make a drome job in which qwen35-4b-homelab explains what a VLAN is to a beginner, under the policy examples, with a budget of 0.05 USD.",
+  "expect": [
+   "spec.nodes[*].model=qwen35-4b-homelab",
+   "spec.policy=examples",
+   "spec.budget.costCapUsd=0.05"
+  ]
+ },
+ {
+  "name": "case-10",
+  "request": "I need a job: gemma4-12b-pc translates a short notice about a power cut into Spanish, then ornith10-9b-homelab checks the translation. Spend at most 0.07 dollars within 900 seconds.",
+  "expect": [
+   "spec.nodes[*].model=gemma4-12b-pc",
+   "spec.nodes[*].model=ornith10-9b-homelab",
+   "spec.budget.costCapUsd=0.07",
+   "spec.budget.deadlineSeconds=900"
+  ]
+ }
+]

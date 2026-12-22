@@ -1,0 +1,12 @@
+{
+  "customer": "c-0001",
+  "name": "Marta Vilanova Soler",
+  "address": "Carrer de les Oliveres 14, 3r 2a, 08914 Badalona",
+  "email": "marta.vilanova@example.org",
+  "account": "ES00 0000 0000 00 0000012345",
+  "invoice": "F-2026-0815",
+  "issued": "2026-09-15",
+  "due": "2026-10-15",
+  "amount_eur": "184.60",
+  "days_overdue": 13
+}

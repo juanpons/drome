@@ -1,0 +1,29 @@
+# Dry run: the untrained base's weights (smollm2-360m-queues@1), judged by queue-held-out on the 12
+# cases, before anything trains. It finds a broken case or judge now and gives the base's score.
+# An untrained base is expected to fail the Check: the node then asks retry or fail, and on the
+# owner's word it is answered fail, so the job ends failed, which is the right end for it.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: queue-dry-run, version: 1 }
+spec:
+  nodes:
+    - name: base
+      executes: program
+      program:
+        image: docker.io/library/python:3.13-slim    # on drome's host, with a shell
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            name=$(drome-input list | head -n 1 | cut -f 1)    # the fields are tab-separated
+            drome-input read "$name" > /work/weights.tar
+            ls -l /work/weights.tar
+            drome-output answer /work/weights.tar
+      inputs:
+        - { model: smollm2-360m-queues }
+      output: { strength: executable, checks: [queue-held-out] }
+      requests: none
+      resources: { cpus: 1, memoryMiB: 1024, diskMiB: 4096, maxRunSeconds: 900, maxWaitSeconds: 600 }
+  result: base
+  budget: { costCapUsd: 0.01, deadlineSeconds: 3600 }

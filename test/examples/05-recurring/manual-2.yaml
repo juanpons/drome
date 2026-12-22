@@ -1,0 +1,17 @@
+# Example 5, iteration 2: iteration 1's manual Schedule under a new name, its job leaving out what
+# drome's defaults give (area 5.13).
+apiVersion: drome/v0
+kind: Schedule
+metadata: { name: examples-manual-2, version: 1 }
+spec:
+  trigger: { manual: true }
+  budget: { perPeriodUsd: 0.01, periodSeconds: 3600 }
+  job:
+    nodes:
+      - name: tip
+        executes: agent
+        model: gpt-oss-20b-groq
+        task: >-
+          Give one practical tip, in one sentence, for keeping a small home server that runs
+          local language models healthy. Answer with the sentence alone.
+    budget: { costCapUsd: 0.01, deadlineSeconds: 100 }

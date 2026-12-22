@@ -1,0 +1,11 @@
+# Example 10's conversation, new so that its members receive no earlier example's messages
+# (FS-404).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-cc-1, version: 1 }
+spec:
+  description: Example 10, iteration 1, Claude through Claude Code and a local model choosing a name.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

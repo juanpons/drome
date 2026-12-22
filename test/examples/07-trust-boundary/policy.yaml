@@ -1,0 +1,14 @@
+# The policy example 07's jobs run under: the examples policy (inbox, `ubuntu` approves, questions
+# for 10 minutes), and a placement rule: private content goes only to Qwen3.5-4B on homelab
+# (FS-160). A level with no entry is unrestricted, so public and internal content may go to any
+# model, outside ones included.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: trust-boundary, version: 1 }
+spec:
+  notify: inbox
+  approvers: [ubuntu]
+  questions: { deadlineSeconds: 600, onExpiry: fail }
+  placement:
+    - confidentiality: private
+      models: [qwen35-4b-homelab]

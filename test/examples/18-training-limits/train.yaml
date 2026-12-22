@@ -1,0 +1,59 @@
+# Example 18: academia 0.7.0 trains the Qwen3.5 4B for 60 steps on homelab's Arc, examples of 500 to
+# 1,680 words; its output is then judged by a Check on the Arc and one on the CPU (areas 7.12, 7.14, 7.15, 7.16).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: ex18-train, version: 1 }
+spec:
+  policy: uc1r3
+  nodes:
+    - name: examples
+      executes: program
+      program:
+        image: academia:0.7.0
+        command:
+          - python3
+          - -c
+          - |
+            import json, random
+            from academia import unit
+            WORDS = ("the of and to in is that for it as was with be by on not he this are or his from at which but have an "
+                     "had they you were their one all we can her has there been if more when will would who so no out up "
+                     "into do any your what its about than them time only some could these two may then other new over "
+                     "network router option config interface wireless firewall zone rule address device channel bridge "
+                     "port forward lease static route system service restart reload commit set add delete list show").split()
+            rng = random.Random(304)
+            def text(n):
+                return " ".join(rng.choice(WORDS) for _ in range(n))
+            with open("/tmp/examples.jsonl", "w") as f:
+                for i in range(60):
+                    n = 500 + i * 20
+                    doc = {"messages": [{"role": "system", "content": text(int(n * 0.75))},
+                                        {"role": "user", "content": text(int(n * 0.1))},
+                                        {"role": "assistant", "content": text(n - int(n * 0.75) - int(n * 0.1))}]}
+                    f.write(json.dumps(doc) + "\n")
+            unit.output("/tmp/examples.jsonl")
+      output: { strength: executable, checks: [drome/nonempty] }
+      resources: { cpus: 1, memoryMiB: 1024, diskMiB: 1024, maxRunSeconds: 600 }
+    - name: train
+      executes: program
+      program:
+        image: academia:0.7.0
+        command:
+          - "academia"
+          - "train"
+          - "--steps"
+          - "60"
+          - "--max-seq-len"
+          - "4096"
+          - "--seed"
+          - "13"
+          - "--targets"
+          - "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"
+      inputs:
+        - { model: uc1r3-assistant@1 }
+        - { from: examples }
+      resources: { gpus: 1, gpuKind: arc, cpus: 8, memoryMiB: 73728, diskMiB: 100000,
+                   maxRunSeconds: 5400, maxWaitSeconds: 21600 }
+      output: { strength: executable, checks: [drome/nonempty, ex18-cases-arc, ex18-cases-cpu] }
+  result: train
+  budget: { costCapUsd: 0.01, deadlineSeconds: 43200 }

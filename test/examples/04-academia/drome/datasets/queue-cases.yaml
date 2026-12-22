@@ -1,0 +1,10 @@
+# The 12 held-out cases from cases/, one item a case, each with its "expect", the queue code a right
+# answer is. evaluation-only: no training node can read them.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: queue-cases, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: [evaluation-only]
+    integrity: trusted

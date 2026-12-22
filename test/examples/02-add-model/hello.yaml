@@ -1,0 +1,10 @@
+apiVersion: drome/v0
+kind: Job
+metadata: { name: hello-gpt-oss-120b-groq, version: 1 }
+spec:
+  nodes:
+    - name: hello
+      executes: agent
+      model: gpt-oss-120b-groq
+      task: Introduce yourself in two or three sentences.
+  budget: { costCapUsd: 0.01, deadlineSeconds: 600 }

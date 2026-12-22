@@ -1,0 +1,10 @@
+apiVersion: drome/v0
+kind: Model
+metadata: { name: inkling2-mini-homelab, version: 1 }
+spec:
+  endpoint: http://127.0.0.1:8095/v1
+  model: /home/ubuntu/models/Inkling-2-Mini-UD-Q4_K_M.gguf
+  contextWindow: 32768
+  timeoutSeconds: 300
+  concurrency: 1
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

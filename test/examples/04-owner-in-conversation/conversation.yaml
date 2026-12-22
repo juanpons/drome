@@ -1,0 +1,13 @@
+# Example 4's conversation, which the owner and their session join (area 9.3): public and
+# trusted, its use marked `outside-provenance` since a member runs on Groq, as example 3's.
+# Iteration 1 uses this one; a later iteration takes a new Conversation so that its members
+# receive no earlier iteration's messages (FS-404).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-owner-1, version: 1 }
+spec:
+  description: Example 4, iteration 1, three models choosing a name with the owner and their session.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

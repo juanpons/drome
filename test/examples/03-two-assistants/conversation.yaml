@@ -1,0 +1,14 @@
+# Tutorial 3's Conversation: Claude and Codex, each connected to drome, agree on the design of a
+# small function, and the owner decides what they cannot. No job and no model of drome joins it.
+# It names no `endpoint`, so the agora drome starts for itself holds it. Its use is marked
+# `outside-provenance` because cloud models write in it. Its messages stay: for another run,
+# change the name.
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: format-duration, version: 1 }
+spec:
+  description: Claude, Codex and the owner agree on the design of a function that turns seconds into text.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

@@ -1,0 +1,31 @@
+# Example 16's corpus for the tiny model: `academia corpus --kind text` writes 20,000 valid Job
+# manifests as text from the seeds in tiny-seeds (imported with dataset_import), cut into items,
+# and `academia append` adds them to tiny-text in the same job (drome-train-model, "Getting the
+# data in"). The held-out job Checks judge requests, not manifests, so no held-out input can be in
+# this corpus.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: tiny-corpus, version: 1 }
+spec:
+  policy: examples-train
+  nodes:
+    - name: corpus
+      executes: program
+      program:
+        image: academia:0.4.0
+        command: [academia, corpus, --kind, text, --manifests, "20000", --seed, "16"]
+      inputs:
+        - { dataset: tiny-seeds }
+      resources: { cpus: 2, memoryMiB: 8192, diskMiB: 4096, maxRunSeconds: 7200, maxWaitSeconds: 3600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: append
+      executes: program
+      touches: effect
+      appendsTo: tiny-text
+      program: { image: academia:0.4.0, command: [academia, append] }
+      inputs:
+        - { from: corpus }
+      output: { strength: executable, checks: [nonempty] }
+  result: append
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 14400 }

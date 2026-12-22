@@ -1,0 +1,62 @@
+# Example 13's third job: academia train fine-tunes repair-tiny version 1, the pretrained model, on
+# the repair examples, and proposes the result as version 2. drome first runs both versions on the
+# ten held-out repair Checks (FS-327), with the policy's margin of 1.
+#
+# train: three epochs over the 1,000 repair examples, with LoRA on every projection at rank 16;
+#   a repair example is about 600 of the model's own tokens, within its 2,048-token context.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: finetune-repair-tiny, version: 1 }
+spec:
+  policy: examples-repair
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, train, --epochs, "3", --max-seq-len, "2048", --lr, "1e-3",
+                  --targets, "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"]
+      inputs:
+        - { model: "repair-tiny@1" }
+        - { dataset: repair-examples }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        memoryMiB: 16384
+        diskMiB: 10000
+        maxRunSeconds: 21600
+        maxWaitSeconds: 43200
+      checkpoint: train-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: repair-tiny }
+      program:
+        image: academia:0.2.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                status, got = unit.tool("drome_register", {"reference": given[0]})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: train }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

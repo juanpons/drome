@@ -1,0 +1,81 @@
+# Full run: fine-tunes SmolLM2-360M-Instruct (smollm2-360m-queues@1) with LoRA on the 200 examples of
+# queue-pairs, then registers the weights as smollm2-360m-queues@2. drome then answers the 12 held-out
+# cases with both versions (queue-held-out, policy default@3) and asks the owner to allow version 2
+# only if it passes at least 1 more case than version 1, which passed 0 in queue-dry-run.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: queue-train, version: 1 }
+spec:
+  nodes:
+    - name: tune
+      executes: program
+      program:
+        image: docker.io/library/python:3.13-slim    # any image with a shell; drome-call comes from drome
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            cd /tmp
+            # 3 epochs: each of the 200 answers trained 3 times, 600 steps; a checkpoint every 50
+            printf '%s' '{"epochs": 3, "checkpoint_every": 50}' > args.json
+            drome-call --input model=smollm2-360m-queues --input examples=queue-pairs --output weights academia.train args.json
+      tools: [academia]
+      inputs:
+        - { model: smollm2-360m-queues }
+        - { dataset: queue-pairs }
+      output: { strength: executable, checks: [drome/nonempty] }
+      requests: none
+      # from queue-trial: peak 7,162 MiB on the longest sequences (64 tokens), within academia's own
+      # 8,192 MiB, which a node's toolResources cannot raise; 600 steps x 2.82 s (its slowest step)
+      # + 13 saves x 8.7 s is about 1,800 s
+      toolResources:
+        academia: { maxRunSeconds: 2400 }
+      # the node only waits for the call, a little longer than it
+      resources: { cpus: 1, memoryMiB: 512, maxRunSeconds: 2700, maxWaitSeconds: 600 }
+
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: smollm2-360m-queues }
+      program:
+        image: docker.io/library/python:3.13-slim
+        command:
+          - python3
+          - -c
+          - |
+            import http.client, json, socket, subprocess, sys
+            class Unix(http.client.HTTPConnection):
+                def connect(self):
+                    self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    self.sock.connect("/run/drome/drome.sock")
+            token = open("/run/drome/token").read().strip()
+            c = Unix("drome")
+            c.request("GET", "/v1/attempt", headers={"Authorization": "Bearer " + token})
+            attempt = json.loads(c.getresponse().read())
+            if attempt.get("answered") is not None:
+                # started by the owner's answer: hand it over, and register nothing again
+                with open("/tmp/answer.json", "w") as f:
+                    json.dump(attempt["answered"], f)
+                subprocess.run(["drome-output", "answer", "/tmp/answer.json"], check=True)
+                sys.exit(0)
+            lines = subprocess.run(["drome-input", "list"], capture_output=True, text=True, check=True).stdout
+            print(lines, file=sys.stderr)
+            digest = lines.splitlines()[0].split("\t")[1]    # the weights tune handed over
+            with open("/tmp/reg.json", "w") as f:
+                json.dump({"reference": digest}, f)          # version 2: contextWindow and price carry over
+            r = subprocess.run(["drome-call", "drome_register", "/tmp/reg.json"],
+                               capture_output=True, text=True)
+            print(r.stdout, r.stderr, file=sys.stderr)
+            if r.returncode != 0:
+                sys.exit(r.returncode)
+            with open("/tmp/registered.txt", "w") as f:
+                f.write(r.stdout or "registered " + digest + "\n")
+            subprocess.run(["drome-output", "answer", "/tmp/registered.txt"], check=True)
+      inputs:
+        - { from: tune }
+      output: { strength: executable, checks: [drome/nonempty] }
+      resources: { cpus: 1, memoryMiB: 256, maxRunSeconds: 600, maxWaitSeconds: 600 }
+  result: register
+  # training about 30 min, the comparison a few minutes, then up to a day for the owner's answer
+  budget: { costCapUsd: 0.01, deadlineSeconds: 97200 }

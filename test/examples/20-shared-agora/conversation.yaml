@@ -1,0 +1,17 @@
+# Example 20's Conversation: held by an agora drome did not start (area 10.10, FS-824). The agora
+# runs on a second host of the owner's, so the Conversation does not declare `outside` and needs
+# no approval (FS-835, OQ-73 8a). `credential` names the Secret holding the token of drome's
+# participant there, `homelab`, added with --admin and --vouches. Local labels: its one member
+# runs on a local model, and the other participant is a script on the owner's host.
+#
+# The address is homelab's end of an SSH tunnel to the second host (the run note says why).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-shared-1, version: 1 }
+spec:
+  description: Example 20, a model of homelab's drome and a participant with no drome, in one conversation at an agora on a second host.
+  labels:
+    confidentiality: { level: public }
+    integrity: trusted
+  endpoint: mcp://127.0.0.1:8790/mcp
+  credential: agora-desktop

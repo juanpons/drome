@@ -1,0 +1,18 @@
+# OpenAI's gpt-5.4-nano, outside, key in the Secret `openai` (example 06, 2026-10-26). Price as
+# OpenRouter lists OpenAI's, the owner's to correct; context 400,000. Approved 2026-10-26
+# (digest sha256:964fa7c7…); hello job j6e47fa4f059e accepted, 2.6 s.
+# Version 2 (2026-11-27, fixes-18, #350): `responseLimit: max_completion_tokens`, since gpt-5.4-nano
+# refuses `max_tokens` (job j4ccf2473dc77 on homelab, a node declaring `maxTokens`) (FS-945).
+# Not yet applied or approved.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: gpt54-nano-openai, version: 2 }
+spec:
+  endpoint: https://api.openai.com/v1
+  model: gpt-5.4-nano
+  responseLimit: max_completion_tokens
+  credential: openai
+  outside: true
+  contextWindow: 400000
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.20, outputPerMTok: 1.25 }

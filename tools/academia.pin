@@ -1,0 +1,9 @@
+# The academia drome uses (FUNCTIONAL-SPECS.md, FS-957): academia's release academia-v0.10.0.
+# academia's release workflow moves it, by a pull request from academia/<version> (FS-959).
+version=0.10.1
+image=academia:0.10.1@sha256:bad2d743cac0e4d2914f606792fb36dd6196583ede99fe2045ce2d94dcec0d26
+archive=https://github.com/juanpons/academia/releases/download/academia-v0.10.1/academia-0.10.1.tar
+archive_sha256=c3f4c766ef36011e9180093ccc071ddb8932e31c03ad3878a0e92dcddc5031dc
+cuda_image=academia:0.10.1-cuda@sha256:2b7161c85ffbf0c7add8449ed8d6eaa89702905b1c9518d2d9968ac80446c2a3
+cuda_archive=https://github.com/juanpons/academia/releases/download/academia-v0.10.1/academia-0.10.1-cuda.tar
+cuda_archive_sha256=9cdac532771bf43aa9a0176d5810bb3729a77164c9192eef1cd9d0b45496ccee

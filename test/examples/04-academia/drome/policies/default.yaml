@@ -1,0 +1,20 @@
+# The project's policy as it is, plus an adoption entry for smollm2-360m-queues: a new version is
+# offered to the owner only if it passes at least 1 more of the 12 queue-held-out cases than the
+# current one. The owner's question waits one day, then fails.
+#
+# As run on 2026-12-18 this was version 3, and it also kept the adoption entry of an earlier run
+# of the same day (smollm2-360m-tickets, ticket-held-out), left out here. Keep every line your own
+# policy has, `placement` among them, and give the file the version after the one you have.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: default, version: 2 }
+spec:
+  placement:
+    - { confidentiality: private, models: [qwen35-4b-homelab] }
+  adoption:
+    - kind: Model
+      name: smollm2-360m-queues
+      margin: 1
+      cases:
+        - { check: queue-held-out }
+  questions: { deadlineSeconds: 86400, onExpiry: fail }

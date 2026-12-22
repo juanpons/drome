@@ -1,0 +1,29 @@
+{
+ "id": "uc1r3-case-02",
+ "draft": 2,
+ "source": "openwrt_luci-004582.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "I want one device with two network cards (two MAC addresses) to always get the same IP from the router's DHCP. How should that static lease look in /etc/config/dhcp?"
+  }
+ ],
+ "expect": "Uses a config host section with one 'list mac' entry for each MAC address, plus the ip and name options. It does not put both MACs space-separated in a single option.",
+ "must": [
+  [
+   "config host"
+  ],
+  [
+   "list mac"
+  ],
+  [
+   "option ip",
+   "ip '"
+  ]
+ ],
+ "reference": "In /etc/config/dhcp:\nconfig host\n\toption name 'Test'\n\tlist mac 'AA:AA:AA:AA:AA:AA'\n\tlist mac 'BB:BB:BB:BB:BB:BB'\n\toption ip '192.168.100.100'\n\toption dns '1'\nThen run /etc/init.d/dnsmasq restart."
+}

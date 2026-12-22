@@ -1,0 +1,274 @@
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-01
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Write a drome job where gemma4-12b-pc writes a limerick about a cat that likes the server room. Spend at most 0.03 dollars.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=gemma4-12b-pc
+    - --expect
+    - spec.budget.costCapUsd=0.03
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-02
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Make a job on qwen38-27b-homelab that lists five things to check before upgrading Ubuntu, with a deadline of 1200 seconds and a cost cap of 0.04 USD.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=qwen38-27b-homelab
+    - --expect
+    - spec.budget.deadlineSeconds=1200
+    - --expect
+    - spec.budget.costCapUsd=0.04
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-03
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - I want ornith10-9b-homelab to draft a polite email declining a meeting, and gpt-oss-120b-groq to review the draft. Budget 0.06 dollars.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=ornith10-9b-homelab
+    - --expect
+    - spec.nodes[*].model=gpt-oss-120b-groq
+    - --expect
+    - spec.nodes[*].inputs[*].from
+    - --expect
+    - spec.budget.costCapUsd=0.06
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-04
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Write a job whose answer from deepcoder-14b-pc, a Python function that reverses a string, must pass the Check nonempty to be accepted. Cap it at 0.02 dollars.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=deepcoder-14b-pc
+    - --expect
+    - spec.nodes[*].output.checks[*]=nonempty
+    - --expect
+    - spec.accepts.checks[*]=nonempty
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-05
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Ask gpt-oss-20b-groq, devstral2-24b-homelab and gemma4-12b-pc each for a name for a cat, then have qwen35-4b-homelab pick the best one. At most 0.08 USD.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=gpt-oss-20b-groq
+    - --expect
+    - spec.nodes[*].model=devstral2-24b-homelab
+    - --expect
+    - spec.nodes[*].model=qwen35-4b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.08
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-06
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Create a drome job named garden-plan using claude-haiku55-anthropic to plan a small vegetable garden, with at most 0.15 dollars.
+    - --seed
+    - '12'
+    - --expect
+    - metadata.name=garden-plan
+    - --expect
+    - spec.nodes[*].model=claude-haiku55-anthropic
+    - --expect
+    - spec.budget.costCapUsd=0.15
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-07
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - 'Job please: have gpt54-nano-openai write a short thank-you note to a neighbour. No more than 0.01 dollars and 120 seconds.'
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=gpt54-nano-openai
+    - --expect
+    - spec.budget.costCapUsd=0.01
+    - --expect
+    - spec.budget.deadlineSeconds=120
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-08
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Write a job where devstral2-24b-homelab writes a Dockerfile for a Flask app; if it lacks the capability, let drome try qwen38-27b-homelab and gpt-oss-120b-groq. Cap 0.2 dollars.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=devstral2-24b-homelab
+    - --expect
+    - spec.nodes[*].recovery.capability.pool[*]=qwen38-27b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.2
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-09
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - Make a drome job in which qwen35-4b-homelab explains what a VLAN is to a beginner, under the policy examples, with a budget of 0.05 USD.
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=qwen35-4b-homelab
+    - --expect
+    - spec.policy=examples
+    - --expect
+    - spec.budget.costCapUsd=0.05
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: manifest-case-10
+  version: 3
+spec:
+  runs:
+    image: academia:0.1.2
+    command:
+    - academia
+    - check
+    - --request
+    - 'I need a job: gemma4-12b-pc translates a short notice about a power cut into Spanish, then ornith10-9b-homelab checks the translation. Spend at most 0.07 dollars within 900 seconds.'
+    - --seed
+    - '12'
+    - --expect
+    - spec.nodes[*].model=gemma4-12b-pc
+    - --expect
+    - spec.nodes[*].model=ornith10-9b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.07
+    - --expect
+    - spec.budget.deadlineSeconds=900
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600

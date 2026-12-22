@@ -1,0 +1,24 @@
+# Example 20's job: one member of the Conversation examples-shared-1, on a local model. The other
+# participant, ana, is no node and no drome: a script that speaks MCP to the agora (ana.py). She
+# posts a question; drome reads it from the agora before the member's request and pushes it,
+# tagged [ana] (area 10.11, FS-832); the member answers with drome_post, which drome checks and
+# posts to the agora in the member's name (FS-825), where ana's waiting read receives it.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: shared-agora-answer, version: 1 }
+spec:
+  nodes:
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-shared-1]
+      budget: { maxTokens: 3000 }
+      task: >-
+        You are a member of a conversation. Another participant, ana, who is a person's program
+        and not a model of this server, asks a question there; her posts reach you in your
+        requests, signed [ana]. If you have not received her question yet, call drome_wait until
+        it arrives. Answer her question with one post, using the tool drome_post: one name and a
+        reason in one sentence. Then call drome_wait once more to hear her reply. Then give your
+        answer: her question, what you posted, and what she replied.
+  result: qwen35-4b-homelab
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1200 }

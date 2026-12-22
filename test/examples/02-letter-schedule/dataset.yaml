@@ -1,0 +1,11 @@
+# Tutorial 2's Dataset: one made-up customer's record (customer-c0001.json, this folder), labelled
+# private to that customer. Import the record after applying this:
+#   drome dataset import customer-c0001 customer-c0001.json
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: customer-c0001, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: private, principal: c-0001 }
+    use: []
+    integrity: trusted

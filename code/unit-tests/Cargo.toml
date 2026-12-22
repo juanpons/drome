@@ -1,0 +1,9 @@
+[package]
+name = "unit-tests"
+description = "Tests across drome's crates, and what they share"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]

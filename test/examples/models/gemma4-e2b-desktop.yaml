@@ -1,0 +1,11 @@
+# Gemma 4 E2B, text only (unsloth QAT build), on desktop's Ollama, about 63 tokens/s on the
+# GTX 1650. Reached from homelab over the LAN.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: gemma4-e2b-desktop, version: 1 }
+spec:
+  endpoint: http://192.168.1.69:11434/v1
+  model: gemma4:e2b-text
+  contextWindow: 8192
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

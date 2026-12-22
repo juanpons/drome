@@ -1,0 +1,47 @@
+# Example 3, iteration 6 (2026-10-26): iteration 5's job (job-agree.yaml) as it now stands, only
+# the local models declaring `maxTokens: 2000`, in its own Conversation, examples-chat-6, after areas
+# 5.11 and 5.12 were built: driven through drome's MCP tools, read with `view`.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: chat-name-agree, version: 2 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-chat-6]
+      task: &task >-
+        You and the other members of the conversation must agree on one name for a home server
+        that runs local language models. You talk with them only through the tool drome_post;
+        drome signs your posts, and their posts reach you in your later requests, each signed
+        with its poster's name. First post one name you propose, with a reason in one sentence.
+        Then call drome_wait to wait for the others' posts, and post again to agree with a name
+        or argue for one, five posts at most in all. Call drome_wait whenever you are waiting to
+        hear from someone. Do not give your answer until every member, you included, has posted
+        that they agree with the same name, or until you have made your fifth post. Then answer
+        with the name the group chose, who proposed it, and who agreed to it.
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-chat-6]
+      budget: { maxTokens: 2000 }
+      task: *task
+    - name: gemma4-12b-pc
+      executes: agent
+      model: gemma4-12b-pc
+      agora: [examples-chat-6]
+      budget: { maxTokens: 2000 }
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: qwen35-4b-homelab }
+        - { from: gemma4-12b-pc }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, one from each node named in them. Say in one line whether they agreed, then
+        give each model's name choice in a list under its node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

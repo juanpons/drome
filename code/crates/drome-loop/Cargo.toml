@@ -1,0 +1,11 @@
+[package]
+name = "drome-loop"
+description = "drome's agent loop: the one executable in an agent's execution unit (FS-48)"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+# No proc macros and nothing but serde_json beside std: drome's build script compiles this crate
+# as a static executable (target-feature=+crt-static), and it is the whole of the agent's image.
+[dependencies]
+serde_json = "1"

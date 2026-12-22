@@ -1,0 +1,16 @@
+# One agent node boots UC1's router in the VM sandbox, with KVM, and reads its LAN address.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: uc1-vm-kvm, version: 4 }
+spec:
+  policy: uc1
+  nodes:
+    - name: router
+      executes: agent
+      model: qwen35-4b-homelab
+      tools: [uc1-vm]
+      task: >-
+        Use the tool uc1-vm. First call it with {"action": "boot"}. Then call it with
+        {"action": "vm", "command": "sleep 60; uci get network.lan.ipaddr; grep DESCRIPTION /etc/openwrt_release"}.
+        Answer with exactly what the command printed, nothing else.
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1200 }

@@ -1,0 +1,12 @@
+# The conversation example 3's members join (area 9.1). Public and trusted; its use carries
+# outside-provenance, since a member on Groq posts to it and every message carries the
+# conversation's labels (FS-409). Labels never change (FS-412): other labels are a new Conversation.
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-chat, version: 1 }
+spec:
+  description: Example 3, models choosing something together.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

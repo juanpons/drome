@@ -1,0 +1,14 @@
+# The Model example 16 fine-tunes: Qwen3.5-4B as version 1, its weights the item example 12 packed
+# into qwen35-4b-weights, and the endpoint that serves the same model (homelab's llama-server on
+# :8093), so both versions can be compared. A Model of its own, so the version this example
+# registers touches no Model another example uses.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen35-4b-jobs, version: 1 }
+spec:
+  weights: 1e7a35e031b0a0c104853534b3d27c5cd004864682ce60f2997bbd54f4fa20eb
+  endpoint: http://127.0.0.1:8093/v1
+  model: Qwen3.5-4B-Q4_K_M
+  contextWindow: 32768
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

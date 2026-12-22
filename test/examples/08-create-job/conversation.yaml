@@ -1,0 +1,12 @@
+# Example 8: the Conversation the job's nodes join. The skill drome-create-job makes no
+# Conversation (OQ-49, 1a), so the owner applies this one before the run. Its use is marked
+# outside-provenance since a member may run on Groq.
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-create-job-1, version: 1 }
+spec:
+  description: Example 8, models choosing a name together in a job the skill drome-create-job made.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

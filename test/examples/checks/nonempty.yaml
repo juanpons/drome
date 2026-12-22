@@ -1,0 +1,15 @@
+# Passes when the output is not empty. The Check reads the output as /run/drome/output
+# (ARCHITECTURE.md, "drome's API, from area 1.4"); exit 0 passes, 1 fails.
+# An acceptance contract needs a measured Check (FS-263), and this one was never measured: the
+# rate declared is the honest worst case, that it passes any wrong text that is not empty.
+# busybox:1.37 was pulled into homelab's containerd namespace `drome` on 2026-10-19
+# (sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e).
+apiVersion: drome/v0
+kind: Check
+metadata: { name: nonempty, version: 1 }
+spec:
+  runs:
+    image: docker.io/library/busybox:1.37
+    command: ["sh", "-c", "test -s /run/drome/output"]
+  falsePositiveRate: 1
+  validatedCandidates: 1

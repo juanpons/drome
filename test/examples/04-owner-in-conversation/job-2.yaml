@@ -1,0 +1,53 @@
+# Example 4, iteration 2: iteration 1's job on the Conversation examples-owner-2, applied through
+# drome's MCP server (area 9.4). The deadline is an hour, not 40 minutes: in iteration 1 the
+# owner's first post came after it. If Pc is off, put gemma4-e2b-desktop in place of
+# gemma4-12b-pc, as example 3 did.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: owner-chat-name-2, version: 1 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-owner-2]
+      task: &task >-
+        You and the other models in the conversation must agree on one name for a home server
+        that runs local language models. You talk only through the tool drome_post; drome signs
+        your posts, and the others' posts reach you in your later requests, each signed with its
+        poster's name. Two posters are people, not models: [owner] owns the server, and
+        [session] is the owner's assistant. You do not need their agreement as members, but what
+        the owner asks for is a rule the name must keep. First post one name you propose, with a
+        reason in one sentence. Then call drome_wait to wait for the others' posts, and post
+        again to agree with a name or argue for one, eight posts at most in all. Call drome_wait
+        whenever you are waiting to hear from someone. Do not give your answer until the owner
+        has posted that a name is approved, or until you have made your eighth post. Then answer
+        with the approved name, who proposed it, which models agreed to it, and what the owner
+        and the session asked of you.
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-owner-2]
+      budget: { maxTokens: 4000 }
+      task: *task
+    - name: gemma4-12b-pc
+      executes: agent
+      model: gemma4-12b-pc
+      agora: [examples-owner-2]
+      budget: { maxTokens: 4000 }
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: qwen35-4b-homelab }
+        - { from: gemma4-12b-pc }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, with the server's owner and the owner's assistant taking part, one answer
+        from each node named in them. Say in one line whether they gave the same name, then give
+        each model's name and what it says the owner and the assistant asked, in a list under its
+        node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 3600 }

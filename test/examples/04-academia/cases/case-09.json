@@ -1,0 +1,1 @@
+{"messages": [{"role": "system", "content": "You sort messages from a shop's customers. Answer with the code of the queue for the message, and nothing else."}, {"role": "user", "content": "Your site says my password is wrong, and I am sure it is right."}], "expect": "Q-ACCT"}

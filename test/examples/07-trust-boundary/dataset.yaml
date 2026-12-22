@@ -1,0 +1,11 @@
+# One customer's records, private to that customer (FS-154). Every item imported into it carries
+# these labels. All three dimensions are declared, so FS-155's strictest defaults do not apply.
+# The customer and everything in customer-c0001.json are made up.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: customer-c0001, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: private, principal: c-0001 }
+    use: []
+    integrity: trusted

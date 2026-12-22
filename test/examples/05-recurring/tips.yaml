@@ -1,0 +1,12 @@
+# Example 5, iteration 3: the history, a Dataset every firing of examples-tick-3 reads and adds
+# its tip to (area 7.1). Each addition is its next version (FS-319). The declared labels apply to
+# what is imported, the first tip (tip-0.txt); an appended tip carries the labels of what its
+# attempt read (FS-322), here these same ones, since it reads only the Dataset and its own job.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: examples-tips, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted

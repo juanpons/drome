@@ -1,0 +1,32 @@
+# Trial run: academia.train with trial: 3 trains 3 steps on the 3 longest sequences of queue-pairs,
+# merges and converts as the full run will, and reports memory and step time in place of weights.
+# The full run (queue-train) is sized from this report, not from a guess.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: queue-trial, version: 1 }
+spec:
+  nodes:
+    - name: trial
+      executes: program
+      program:
+        image: docker.io/library/python:3.13-slim    # any image with a shell; drome-call comes from drome
+        command:
+          - sh
+          - -c
+          - |
+            set -e
+            cd /tmp
+            printf '%s' '{"trial": 3}' > args.json
+            drome-call --input model=smollm2-360m-queues --input examples=queue-pairs --output report academia.train args.json
+      tools: [academia]
+      inputs:
+        - { model: smollm2-360m-queues }
+        - { dataset: queue-pairs }
+      output: { strength: executable, checks: [drome/json] }   # the report is trial.json
+      requests: none
+      # guesses for academia's unit, which the trial's report corrects
+      toolResources:
+        academia: { memoryMiB: 8192, maxRunSeconds: 1200 }
+      resources: { cpus: 1, memoryMiB: 512, maxRunSeconds: 1500, maxWaitSeconds: 600 }
+  result: trial
+  budget: { costCapUsd: 0.01, deadlineSeconds: 3600 }

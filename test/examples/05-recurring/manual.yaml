@@ -1,0 +1,23 @@
+# Example 5, iteration 1 (2026-10-26): a Schedule with only a manual trigger, fired by the session
+# with `fire`; each firing passes every check a timed one does (area 5.8) and admits a job of its
+# own. Its job is schedule.yaml's, on Groq, so that a firing answers in seconds, with the fields
+# drome's defaults would give declared (FINDINGS.md F11).
+apiVersion: drome/v0
+kind: Schedule
+metadata: { name: examples-manual-1, version: 1 }
+spec:
+  trigger: { manual: true }
+  budget: { perPeriodUsd: 0.01, periodSeconds: 3600 }
+  job:
+    nodes:
+      - name: tip
+        executes: agent
+        model: gpt-oss-20b-groq
+        instructions: Do the task you are given.
+        output: { checks: [drome/nonempty], strength: executable }
+        task: >-
+          Give one practical tip, in one sentence, for keeping a small home server that runs
+          local language models healthy. Answer with the sentence alone.
+    accepts: { checks: [drome/nonempty] }
+    result: tip
+    budget: { costCapUsd: 0.01, deadlineSeconds: 100 }

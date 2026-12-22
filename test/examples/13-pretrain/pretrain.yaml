@@ -1,0 +1,77 @@
+# Example 13's second job: academia pretrain learns a tokenizer and a decoder in Llama's shape from
+# the text corpus alone, on homelab's Arc GPU, and the result is proposed as version 1 of the Model
+# repair-tiny (FS-567; area 7.2). A Model with no version needs no adoption cases (FS-329), so the
+# owner's question comes with no comparison.
+#
+# pretrain: academia's default shape (6 layers, hidden 256, 4 heads, a vocabulary of 8,192, about
+#   7M parameters), in windows of 2,048 tokens so that a repair example (about 600 tokens) fits the
+#   model's context when it is fine-tuned, 8 windows a step; 140M tokens, about 20 per parameter,
+#   about 3.5 passes over the corpus; a checkpoint every 500 steps. Its maxRunSeconds covers the
+#   whole run (ARCHITECTURE, "For the example run").
+# register: as example 12's, an effect node calling drome_register on pretrain's weights artifact.
+apiVersion: drome/v0
+kind: Job
+#
+# Version 2 reads repair-text-shards, the same corpus as ten items, with 32 GiB: version 1, on
+# repair-text's one 174 MB item, was killed at its 16 GiB limit within a minute (F37).
+#
+# Version 3 registers with a contextWindow and a price, which a Model's first version needs
+# (ARCHITECTURE, drome_register): version 2's call was refused as malformed (F38). Its pretrain
+# node reuses version 2's weights.
+metadata: { name: pretrain-repair-tiny, version: 3 }
+spec:
+  policy: examples-repair
+  nodes:
+    - name: pretrain
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, pretrain, --tokens, "140000000", --seq-len, "2048", --batch, "8",
+                  --seed, "13", --checkpoint-every, "500"]
+      inputs:
+        - { dataset: repair-text-shards }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        memoryMiB: 32768
+        diskMiB: 20000
+        maxRunSeconds: 43200
+        maxWaitSeconds: 43200
+      checkpoint: pretrain-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: repair-tiny }
+      program:
+        image: academia:0.2.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            # The attempt an answer starts finds it as `answered`, and registers nothing again.
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                # The model's windows are 2,048 tokens; it runs on homelab, at no price.
+                status, got = unit.tool("drome_register", {
+                    "reference": given[0], "contextWindow": 2048,
+                    "price": {"inputPerMTok": 0, "outputPerMTok": 0}})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: pretrain }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

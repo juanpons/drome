@@ -1,0 +1,30 @@
+# Example 13's Datasets, all public: their manifests are the examples' own, and every corpus is
+# written from them by academia corpus. A Dataset declaring no labels would give its items the most
+# restrictive labels, which would then reach every model trained on them (FS-155, FS-548).
+#   repair-seeds          the 103 seed manifests academia corpus varies (seeds/, one per item)
+#   repair-heldout-seeds  the 10 manifests the held-out repair Checks are broken from (heldout/)
+#   repair-text           the pretraining corpus, one text item appended by job repair-corpora
+#   repair-examples       the repair examples, one JSON Lines item appended by job repair-corpora
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: repair-seeds, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: repair-heldout-seeds, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: repair-text, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: repair-examples, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }

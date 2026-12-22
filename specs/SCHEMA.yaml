@@ -1,0 +1,2116 @@
+# drome — schema of the manifest
+#
+# Status: verified by the owner, 2026-09-23. Created by claude-opus-5 at the owner's direction,
+# 2026-09-18; extended with each section, and reviewed against all seven on 2026-09-21. Checked
+# field by field against the requirements during the owner's review of sections 1 to 7, which
+# closed on 2026-09-23 and added, among others, preApproved targets, contract strength,
+# dependent check measurements, riskClass on every acting tool, a job's result node, exportsTo
+# and acceptsExportsFrom. Amended the same day by an AI review, each change decided by the owner:
+# a check's exit status (FS-366), one output per node, and who names a model's weights.
+#
+# The structure of a drome manifest: one declared object, in one of the kinds of
+# intent/ALTERNATIVE-1.md, "Kinds of declaration". A manifest file may hold several
+# objects, separated by "---"; each is validated on its own against this schema.
+#
+# How it is written
+#
+# - It is a JSON Schema (draft 2020-12), written in YAML, so that it is directly testable
+#   like the rest of specs/: a manifest either validates against it or does not.
+# - A field is added only when a requirement in FUNCTIONAL-SPECS.md needs it, or the owner
+#   decides it, and its description says which. A field neither asks for is not added.
+# - Unknown fields are rejected, never ignored (ALTERNATIVE-2, inventory A, "Unsupported
+#   options": rejected at admission, never accepted-then-ignored).
+# - A kind whose "spec" is not yet specified is accepted with any "spec" for now, and says so.
+# - The schema checks form only. Rules that relate one object to another — a node's retries
+#   against its policy (FS-118), a reference to a tool that exists — are checked by drome at
+#   admission, and are stated in FUNCTIONAL-SPECS.md.
+#
+# - What drome observes is never declared. A manifest carries "spec" only; "status" is drome's
+#   (see below). Where a spec field records a measurement — a check's false-positive rate — it
+#   is the owner's declaration of a measurement made elsewhere, and drome's own measurements go
+#   to status.
+#
+# Open
+#
+# 1. Where a tool is: only the MCP form is written below, as a URI. OPEN.md, OQ-8.
+# 2. Custom kinds (decided by the owner, 2026-09-18): each declares its own schema, and how it
+#    attaches here is unsettled, so "kind" is a closed list. OPEN.md, OQ-9.
+# 3. (Decided 2026-10-11, OQ-10: Role and Template are specified, roleSpec and templateSpec, for
+#    section 8. A node names a Role; a job or a schedule's job names a Template and its params.)
+# 4. (Decided 2026-09-23, OQ-5: a node declares exportsTo, and the receiving project declares
+#    acceptsExportsFrom. FS-360, FS-361.)
+# 5. Event triggers for schedules are not yet specified. OPEN.md, OQ-11.
+# 6. (Decided 2026-09-23, OQ-12: cost is in US dollars throughout. The dollar is drome's unit of
+#    account; a price quoted in another currency is converted by the owner before it is declared.)
+#
+# A declaration names nodes and objects, never artifacts: an artifact's reference is its digest
+# (FS-124), minted by drome, and appears in records and receipts, not in manifests.
+
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: https://drome.local/specs/SCHEMA.yaml
+title: drome manifest
+description: One declared object.
+type: object
+additionalProperties: false
+required: [apiVersion, kind, metadata, spec]
+properties:
+  apiVersion:
+    description: >-
+      The version of this schema the manifest is written against, as Kubernetes's
+      apiVersion. Decided by the owner, 2026-09-18. This file defines drome/v0; a manifest
+      naming any other version does not validate against it. v0 makes no promise of
+      compatibility: it changes as specs/ is written.
+    const: drome/v0
+  kind:
+    description: >-
+      The kind of object declared. ALTERNATIVE-1, "The kinds"; Schedule is from "Schedules
+      and triggers", Project from "Projects and boundaries", Conversation from OPEN.md, OQ-25.
+    enum: [Job, Policy, Role, Tool, Secret, Model, Check, Template, Skill, Dataset, Schedule, Project, Conversation]
+  metadata:
+    $ref: "#/$defs/metadata"
+  spec:
+    description: What is declared. Its structure depends on the kind; see allOf below.
+    type: object
+  # "status" is deliberately absent. It is what drome observed, written by drome and
+  # never declared (ALTERNATIVE-1, "What every kind shares"), so a manifest that carries
+  # it is rejected as an unknown field.
+
+allOf:
+  - if: { properties: { kind: { const: Tool } } }
+    then: { properties: { spec: { $ref: "#/$defs/toolSpec" } } }
+  - if: { properties: { kind: { const: Job } } }
+    then: { properties: { spec: { $ref: "#/$defs/jobSpec" } } }
+  - if: { properties: { kind: { const: Policy } } }
+    then: { properties: { spec: { $ref: "#/$defs/policySpec" } } }
+  - if: { properties: { kind: { const: Model } } }
+    then: { properties: { spec: { $ref: "#/$defs/modelSpec" } } }
+  - if: { properties: { kind: { const: Secret } } }
+    then: { properties: { spec: { $ref: "#/$defs/secretSpec" } } }
+  - if: { properties: { kind: { const: Dataset } } }
+    then: { properties: { spec: { $ref: "#/$defs/datasetSpec" } } }
+  - if: { properties: { kind: { const: Check } } }
+    then: { properties: { spec: { $ref: "#/$defs/checkSpec" } } }
+  - if: { properties: { kind: { const: Schedule } } }
+    then: { properties: { spec: { $ref: "#/$defs/scheduleSpec" } } }
+  - if: { properties: { kind: { const: Project } } }
+    then: { properties: { spec: { $ref: "#/$defs/projectSpec" } } }
+  - if: { properties: { kind: { const: Skill } } }
+    then: { properties: { spec: { $ref: "#/$defs/skillSpec" } } }
+  - if: { properties: { kind: { const: Role } } }
+    then: { properties: { spec: { $ref: "#/$defs/roleSpec" } } }
+  - if: { properties: { kind: { const: Template } } }
+    then: { properties: { spec: { $ref: "#/$defs/templateSpec" } } }
+  - if: { properties: { kind: { const: Conversation } } }
+    then: { properties: { spec: { $ref: "#/$defs/conversationSpec" } } }
+
+$defs:
+  name:
+    type: string
+    pattern: "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+
+  ref:
+    description: >-
+      A reference to another object by name, optionally pinned to a version as name@version,
+      and optionally qualified by its project as project/name — "shared/probe-reads" for an
+      object of the shared project (FS-298). An unqualified name is the declaring object's own
+      project. An unpinned reference is resolved to an exact version at admission (FS-248;
+      decided by the owner, 2026-09-18). Admission refuses a reference into another project
+      that is neither shared nor an import (FS-304).
+    type: string
+    pattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?/)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(@[1-9][0-9]*)?$"
+
+  toolRef:
+    description: >-
+      A reference to a Tool, as `ref`, or to one call of a server Tool, the Tool's reference
+      followed by `.` and the call's name: "panorama.post", "shared/panorama@2.post" (area
+      11.1). A server Tool's reference with no call is all the calls it lists (FS-877).
+    type: string
+    pattern: "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?/)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(@[1-9][0-9]*)?(\\.[A-Za-z0-9_-]{1,64})?$"
+
+  metadata:
+    type: object
+    additionalProperties: false
+    required: [name, version]
+    properties:
+      name:
+        description: >-
+          The object's name, unique within its kind and its project (FS-297). Referenced as
+          name@version, as in ALTERNATIVE-1's example "implementer@7".
+        $ref: "#/$defs/name"
+      version:
+        description: >-
+          Objects are versioned and never edited in place; a change publishes a new version
+          (ALTERNATIVE-1, "What every kind shares").
+        type: integer
+        minimum: 1
+      project:
+        description: >-
+          The project the object belongs to; every object belongs to exactly one, and names
+          are unique within it (FS-297). Omitted, the declarer's default project. "shared"
+          holds objects every project reads and none changes (FS-298).
+        $ref: "#/$defs/name"
+
+  # ---------------------------------------------------------------------------------------
+  # Tool
+
+  skillSpec:
+    description: >-
+      A skill: text an agent node loads for its task, after its instructions and before its task,
+      in every request (FS-65), and never pruned (FS-344 counts it among a node's fixed parts). A
+      node names its skills under `skills`, each resolved to a version at admission (FS-248).
+      Decided by the owner, 2026-09-25, for area 1.3; how a Skill is registered as a new version
+      by a job is area 7.2's (FS-325 to FS-334). A registered version carries the labels of the
+      artifact it was registered from (FS-332), and an attempt that loads it has read it, as
+      FS-333 says of a Model.
+    type: object
+    additionalProperties: false
+    required: [text]
+    properties:
+      text:
+        type: string
+        minLength: 1
+
+  roleSpec:
+    description: >-
+      The reusable part of an agent node, which a node names under `role` (area 8.1). A node
+      takes from it each of these fields it does not declare itself, whole: a list is replaced,
+      never merged (FS-390). Resolved to a version at admission and recorded (FS-391); the node as
+      resolved is admitted as a declared one (FS-392). Decided by the owner, 2026-10-11 (OQ-10).
+    type: object
+    additionalProperties: false
+    properties:
+      description:
+        description: >-
+          What the Role is for, in words: what a planner chooses a Role by (ALTERNATIVE-1, #88).
+          drome stores and returns it, and never sends it to a model.
+        type: string
+        minLength: 1
+      instructions: { $ref: "#/$defs/node/properties/instructions" }
+      skills: { $ref: "#/$defs/node/properties/skills" }
+      model: { $ref: "#/$defs/node/properties/model" }
+      tools: { $ref: "#/$defs/node/properties/tools" }
+      proposes: { $ref: "#/$defs/node/properties/proposes" }
+      approval: { $ref: "#/$defs/node/properties/approval" }
+      output: { $ref: "#/$defs/node/properties/output" }
+      context: { $ref: "#/$defs/node/properties/context" }
+      recovery: { $ref: "#/$defs/node/properties/recovery" }
+      budget: { $ref: "#/$defs/node/properties/budget" }
+
+  templateSpec:
+    description: >-
+      A job with parameters, for one class of task, which a job or a schedule's job names under
+      `template` (area 8.2). Its `job` is a job's spec in which a string `${name}` stands for the
+      parameter `name`: as a field's whole value it takes the parameter's value and type, inside
+      text only a string parameter, and `$${` writes a literal `${`. It is checked as a job only
+      once its parameters are in place, at admission (FS-395, FS-396). Decided by the owner,
+      2026-10-11 (OQ-10).
+    type: object
+    additionalProperties: false
+    required: [job]
+    properties:
+      description: { type: string, minLength: 1 }
+      params:
+        description: The parameters a job supplies, each with its type and an optional default.
+        type: object
+        propertyNames: { pattern: "^[a-z][a-zA-Z0-9]*$" }
+        additionalProperties:
+          type: object
+          additionalProperties: false
+          required: [type]
+          properties:
+            type:
+              description: ref is a reference to another object, resolved as any reference is.
+              enum: [string, integer, number, boolean, ref]
+            default: {}
+      job:
+        description: The job, with placeholders; validated against jobSpec once they are replaced.
+        type: object
+
+  toolSpec:
+    description: A tool drome may call. ALTERNATIVE-1, "Tools that act" and "The kinds".
+    type: object
+    additionalProperties: false
+    allOf:
+      # A server Tool lists its calls, and what differs between calls is each call's (area
+      # 11.1; OPEN.md, OQ-79). drome's own Tools, its ssh Tool and the sandbox Tools, list none.
+      - if:
+          anyOf:
+            - required: [server]
+            - { properties: { endpoint: { pattern: "^mcp://" } }, required: [endpoint] }
+        then:
+          required: [calls]
+          not:
+            anyOf:
+              - required: [class]
+              - required: [riskClass]
+              - required: [idempotencyKey]
+              - required: [targetArg]
+              - required: [compensation]
+              - required: [description]
+              - required: [parameters]
+        else:
+          not: { required: [calls] }
+          allOf:
+            - if: { properties: { class: { const: acts } } }
+              then: { required: [compensation, riskClass] }
+            - if: { not: { required: [class] } }
+              then: { required: [compensation, riskClass] }   # no class means acts (FS-26, FS-353)
+      - if:
+          properties: { class: { const: sandbox } }
+          required: [class]
+        then:
+          oneOf: [ { required: [sandbox] }, { required: [vm] } ]
+          not: { anyOf: [ { required: [endpoint] }, { required: [ssh] }, { required: [server] } ] }
+        else:
+          # A tool is at an endpoint or is started by drome (area 10.3), never both.
+          oneOf: [ { required: [endpoint] }, { required: [server] } ]
+          not: { anyOf: [ { required: [sandbox] }, { required: [vm] } ] }
+      - if: { required: [resources] }
+        then: { required: [server] }
+      # drome's ssh Tool (area 1.14): its endpoint is drome:ssh, and it lists its hosts.
+      - if: { properties: { endpoint: { const: "drome:ssh" } }, required: [endpoint] }
+        then: { required: [ssh], not: { required: [parameters] } }
+        else: { not: { required: [ssh] } }
+      - if: { required: [vm] }
+        then: { not: { required: [parameters] } }
+    properties:
+      calls:
+        description: >-
+          For a server Tool, one that names an `mcp://` endpoint or a `server` (area 11.1): the
+          tools of its server that drome may call, each by the name the server gives it, with
+          what differs between calls. A tool the server lists and this does not is called by no
+          one (FS-878). Decided by the owner, 2026-11-25 (OPEN.md, OQ-79, 10a).
+        type: object
+        minProperties: 1
+        propertyNames: { pattern: "^[A-Za-z0-9_-]{1,64}$" }
+        additionalProperties: { $ref: "#/$defs/toolCall" }
+      endpoint:
+        description: >-
+          Where the tool is served: an MCP server (`mcp://`), or `drome:ssh`, drome's own ssh Tool
+          (area 1.14).
+        type: string
+        pattern: "^(mcp://.+|drome:ssh)$"
+      description:
+        description: >-
+          What the tool does and when to use it, offered to a model with the tool (FS-640). For an
+          MCP Tool that declares neither this nor `parameters`, the server's own, read when the
+          version is applied (FS-641). For drome's ssh Tool and VM sandbox, added after drome's own
+          (FS-655, FS-663). Decided by the owner, 2026-11-10 (OQ-65).
+        type: string
+        minLength: 1
+      parameters:
+        description: >-
+          A JSON Schema of the tool's arguments, an object's (FS-643), offered to a model with the
+          tool. drome's ssh Tool and VM sandbox have drome's own and declare none.
+        type: object
+      ssh:
+        description: >-
+          drome's ssh Tool (area 1.14): the hosts a call may name, each pinned by its key and
+          logged in to as its user, with the key the Tool's `credential` holds (FS-646 to FS-649).
+          Decided by the owner, 2026-11-10 (OQ-63).
+        type: object
+        additionalProperties: false
+        required: [hosts]
+        properties:
+          hosts:
+            type: array
+            minItems: 1
+            items:
+              type: object
+              additionalProperties: false
+              required: [name, address, user, hostKey]
+              properties:
+                name: { $ref: "#/$defs/name" }
+                address: { type: string, minLength: 1 }
+                port: { type: integer, minimum: 1, maximum: 65535, default: 22 }
+                user: { type: string, minLength: 1 }
+                hostKey:
+                  description: The host's public key, as a known_hosts line holds it, without the host.
+                  type: string
+                  pattern: "^(ssh-ed25519|ecdsa-sha2-nistp256|ecdsa-sha2-nistp384|ecdsa-sha2-nistp521|ssh-rsa) [A-Za-z0-9+/=]+$"
+      vm:
+        description: >-
+          drome's VM sandbox (area 1.15): a VM booted in the attempt's sandbox unit from the
+          Dataset item `disk` names, with QEMU and a driver drome ships. Decided by the owner,
+          2026-11-10 (OQ-64).
+        type: object
+        additionalProperties: false
+        required: [disk]
+        properties:
+          disk:
+            description: The disk image, a Dataset item by its digest (FS-657).
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+          key:
+            description: A test private key for the VM's login, a Dataset item by its digest; no Secret (FS-662).
+            type: string
+            pattern: "^[0-9a-f]{64}$"
+          user: { type: string, minLength: 1, default: root }
+          address:
+            description: >-
+              The VM's own fixed IPv4 address, such as a stock OpenWrt's 192.168.1.1; the unit's VM
+              network is its /24 and the ports are forwarded to it. Omitted, the VM takes its
+              address by DHCP (FS-664).
+            type: string
+            pattern: '^((25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])\.){3}(25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])$'
+          ports:
+            description: The VM's ports forwarded to 127.0.0.1 in the unit (FS-660).
+            type: array
+            items: { type: integer, minimum: 1, maximum: 65535 }
+            uniqueItems: true
+            default: [22]
+          kvm:
+            description: Whether the unit is given /dev/kvm; admitted only where a host lists it (FS-661).
+            type: boolean
+            default: false
+          memoryMiB: { type: integer, minimum: 64, default: 512 }
+          cpus: { type: integer, minimum: 1, default: 1 }
+      timeoutSeconds:
+        description: >-
+          How long drome waits for the next byte from the server before it abandons the request
+          as timed out (FS-92). A stream that keeps sending is never cut by it.
+        type: number
+        exclusiveMinimum: 0
+        default: 300
+      server:
+        description: >-
+          For a tool drome starts (area 10.3; OPEN.md, OQ-73 and OQ-8): the image and the command
+          of an MCP server, which drome runs in a unit of its own for each call and speaks to over
+          its standard input and output (FS-779). What the server must do is specs/TOOLS.md.
+        type: object
+        additionalProperties: false
+        required: [image, command]
+        properties:
+          image: { type: string, minLength: 1 }
+          command:
+            type: array
+            minItems: 1
+            items: { type: string }
+          stateMiB:
+            description: >-
+              A writable directory `/state` of this size, holding only what an earlier call of
+              the same Tool, arguments and artifacts left, whatever the Tool's version (FS-784).
+            type: integer
+            minimum: 1
+          stateKey:
+            description: >-
+              The names of the arguments that key `/state`, in place of all of them: a call
+              finds what an earlier call equal in these left (FS-784). Only beside `stateMiB`.
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items: { type: string, minLength: 1 }
+          keep:
+            description: >-
+              Whether drome keeps this server (area 11.4; OPEN.md, OQ-79, 8a): started when the
+              version is applied, sent every call, started again when it ends and when drome
+              starts, and stopped when the Tool is deleted (FS-907 to FS-917). Its `/state` is
+              then one directory for the Tool (FS-916), so it names no `stateKey`.
+            type: boolean
+            default: false
+        dependentRequired:
+          stateKey: [stateMiB]
+        if: { properties: { keep: { const: true } }, required: [keep] }
+        then: { not: { required: [stateKey] } }
+      resources:
+        description: >-
+          What a started tool's unit gets for a call, as a program node's does (FS-780, FS-782).
+          Only beside `server`. The run-time limit is the Tool's own `maxRunSeconds`, not one
+          given here (FS-785).
+        allOf:
+          - { $ref: "#/$defs/resources" }
+          - { properties: { maxRunSeconds: false } }
+      maxRunSeconds:
+        description: >-
+          How long a call's kept run, a task, may last before drome cancels it and the attempt
+          fails `budget` (FS-773). `timeoutSeconds` bounds each request, never the run.
+        type: integer
+        minimum: 1
+      sandbox:
+        description: >-
+          For a sandbox tool: what drome runs in the attempt's sandbox unit (FS-49, FS-50). A
+          sandbox tool is served by drome itself, so it has no endpoint.
+        type: object
+        additionalProperties: false
+        required: [image, command]
+        properties:
+          image: { type: string, minLength: 1 }
+          command:
+            type: array
+            minItems: 1
+            items: { type: string }
+      class:
+        description: >-
+          reads: no effect on the world. sandbox: acts only inside the attempt's sandbox unit,
+          which is thrown away with it (FS-49). acts: changes something outside. The class
+          is drome policy; the tool's server does not decide it (FS-25). A tool with no class
+          counts as acts (FS-26).
+        enum: [reads, sandbox, acts]
+        default: acts
+      idempotencyKey:
+        description: >-
+          Whether the tool accepts an idempotency key. When supported, drome sends the
+          call's id as the key on every invocation (FS-11). A compensation carries its key
+          whatever this says.
+        enum: [supported, unsupported]
+        default: unsupported
+      targetArg:
+        description: >-
+          The name of the argument that holds a call's target, such as a device or a
+          recipient. Pre-approval by target needs it (FS-39, FS-40).
+        $ref: "#/$defs/name"
+      compensation:
+        description: >-
+          What undoes this tool's act: the name of a compensating tool, or "none" with a
+          reason. Required of every acts tool (FS-41), and recorded with each call (FS-42).
+          Running a compensation is area 2.
+        type: object
+        additionalProperties: false
+        required: [reason]
+        properties:
+          tool:
+            description: The compensating tool, one call (FS-887). Absent means none.
+            $ref: "#/$defs/toolRef"
+          command:
+            description: >-
+              For drome's ssh Tool only: the command a person may accept to run, once, on the host
+              the act named (FS-653). Decided by the owner, 2026-11-10 (OQ-63).
+            type: string
+            minLength: 1
+          reason:
+            description: Why this compensation, or why the act cannot be undone.
+            type: string
+            minLength: 1
+      outside:
+        description: >-
+          Marked by the owner as from outside the trust boundary. Outputs of attempts that use
+          it, and everything derived from them, carry the use restriction outside-provenance
+          (FS-307).
+        type: boolean
+        default: false
+      riskClass:
+        description: >-
+          The risk class of this tool's act, such as delete, spend or send-outside. Required
+          of every tool that acts, so that the classes reserved under every policy cannot be
+          escaped by saying nothing (FS-353). A question about an act in a class the policy
+          reserves for a person goes to a person alone (FS-215).
+        $ref: "#/$defs/name"
+      source:
+        description: >-
+          The labels a result from this tool carries, which the reading attempt inherits
+          (FS-157). Omitted, or with a dimension omitted, the most restrictive applies as to
+          anything unlabelled (FS-155): private to the job, every use restriction the policy
+          names, and untrusted. A tool whose results are public says so.
+        $ref: "#/$defs/labels"
+      credential:
+        description: >-
+          The Secret drome attaches to calls to this tool's endpoint, and to no other
+          (FS-58, FS-59). Its value never reaches a model (FS-56).
+        $ref: "#/$defs/ref"
+
+  toolCall:
+    description: >-
+      One call of a server Tool (area 11.1): what drome decides for it and does not take from
+      the server's word. Its description and parameters are the server's, read when the version
+      is applied, unless given here (FS-873).
+    type: object
+    additionalProperties: false
+    allOf:
+      - if: { properties: { class: { const: acts } } }
+        then: { required: [compensation, riskClass] }   # no class means acts (FS-872)
+    properties:
+      class:
+        description: reads, no effect on the world, or acts; a call with no class is acts (FS-872).
+        enum: [reads, acts]
+        default: acts
+      riskClass: { $ref: "#/$defs/name" }
+      idempotencyKey:
+        enum: [supported, unsupported]
+        default: unsupported
+      targetArg: { $ref: "#/$defs/name" }
+      compensation:
+        description: >-
+          What undoes this call's act: one call, as a call reference or a Tool that lists one
+          call (FS-887), or none with a reason.
+        type: object
+        additionalProperties: false
+        required: [reason]
+        properties:
+          tool: { $ref: "#/$defs/toolRef" }
+          reason: { type: string, minLength: 1 }
+      description: { type: string, minLength: 1 }
+      parameters: { type: object }
+      timeoutSeconds:
+        description: In place of the Tool's, for this call (FS-890).
+        type: number
+        exclusiveMinimum: 0
+
+  toolTemplate:
+    description: >-
+      The `Tool` manifest a tool brings (area 11.2; specs/TOOLS.md, T-15), served by its server
+      as the resource `drome://tool.yaml`: the name the tool suggests and its calls, and nothing
+      of where the server runs or what it is given, which are the installing owner's (FS-893;
+      OPEN.md, OQ-79, 11a and 12a). No manifest a person applies: it has no version, and is
+      read by `drome tool check` and by an installation (area 11.3).
+    type: object
+    additionalProperties: false
+    required: [apiVersion, kind, metadata, spec]
+    properties:
+      apiVersion: { const: drome/v0 }
+      kind: { const: Tool }
+      metadata:
+        type: object
+        additionalProperties: false
+        required: [name]
+        properties:
+          name: { $ref: "#/$defs/name" }
+      spec:
+        type: object
+        additionalProperties: false
+        required: [calls]
+        properties:
+          calls: { $ref: "#/$defs/toolSpec/properties/calls" }
+
+  # ---------------------------------------------------------------------------------------
+  # Secret
+
+  secretSpec:
+    description: >-
+      A credential. Written by the owner only. Its value is write-only: never returned
+      through the API, never shown to a model, never recorded (FS-56, FS-57).
+    type: object
+    additionalProperties: false
+    required: [value]
+    properties:
+      value:
+        type: string
+        minLength: 1
+        writeOnly: true
+
+  # ---------------------------------------------------------------------------------------
+  # Labels
+
+  labels:
+    description: >-
+      The three dimensions of ALTERNATIVE-1, "Data labels". Everything drome stores carries
+      all three (FS-153). An output's are computed from what its attempt read (FS-156), never
+      declared on it.
+    type: object
+    additionalProperties: false
+    properties:
+      confidentiality:
+        description: Where content may go. A private label names its principal.
+        type: object
+        additionalProperties: false
+        required: [level]
+        properties:
+          level: { enum: [public, internal, private] }
+          principal:
+            description: Required of private content; the customer, patient or dataset it belongs to.
+            $ref: "#/$defs/name"
+        allOf:
+          - if: { properties: { level: { const: private } } }
+            then: { required: [principal] }
+      use:
+        description: >-
+          What content may be used for. evaluation-only is readable by check nodes alone
+          (FS-164); outside-provenance marks what an outside model or tool touched, and
+          everything derived from it (FS-307); the owner may name others.
+        type: array
+        items: { type: string, minLength: 1 }
+        uniqueItems: true
+      integrity:
+        description: >-
+          What content may steer. Untrusted content cannot authorise an act without approval
+          (FS-165).
+        enum: [trusted, untrusted]
+
+  # ---------------------------------------------------------------------------------------
+  # Dataset
+
+  datasetSpec:
+    description: >-
+      A declared source of artifacts, read by a node as an input (FS-154), and a series that
+      jobs append to (FS-319 to FS-324). Each append is a new version; an item is never
+      rewritten. Its declared labels apply to what is imported from outside; an appended item
+      keeps the labels of what made it (FS-322).
+    type: object
+    additionalProperties: false
+    properties:
+      labels:
+        description: >-
+          The labels artifacts from this source carry. Omitted, or with a dimension omitted,
+          the most restrictive applies (FS-155).
+        $ref: "#/$defs/labels"
+
+  # ---------------------------------------------------------------------------------------
+  # Conversation
+
+  conversationSpec:
+    description: >-
+      A conversation of one project, which the agents of the nodes joining it under `agora` read
+      and write while they run (area 9.1). Every message carries these labels, fixed for the
+      conversation's life (FS-409, FS-412); a member's declared inputs must fit them (FS-406), and
+      a post from an attempt that has read beyond them is refused (FS-407). Decided by the owner,
+      2026-10-13 (OQ-25).
+    type: object
+    additionalProperties: false
+    properties:
+      description:
+        description: What the conversation is for, in words. drome stores and returns it, and never sends it to a model.
+        type: string
+        minLength: 1
+      labels:
+        description: >-
+          The labels every message carries. Omitted, or with a dimension omitted, the most
+          restrictive applies, as for a Dataset's import (FS-155), its name as principal.
+        $ref: "#/$defs/labels"
+      endpoint:
+        description: >-
+          The agora that holds this conversation, an MCP server (area 10.9), which drome reaches
+          as one of its participants (FS-824). Omitted, the agora drome starts for itself holds
+          it (FS-823). Fixed for the conversation's life, as its labels are.
+        type: string
+        pattern: "^mcp://.+$"
+      credential:
+        description: >-
+          The Secret holding drome's token as a participant of that agora, sent to its endpoint
+          and to no other (FS-824).
+        $ref: "#/$defs/ref"
+      outside:
+        description: >-
+          The agora is outside the owner's custody: a job joins the conversation only once the
+          owner has approved it for the project, and what a member that was pushed a message of
+          it makes is marked `outside-provenance` (FS-834, FS-835). Only beside `endpoint`.
+        type: boolean
+        default: false
+    dependentRequired:
+      credential: [endpoint]
+      outside: [endpoint]
+
+  # ---------------------------------------------------------------------------------------
+  # Check
+
+  checkSpec:
+    description: >-
+      A reusable check, used in an output contract or in a fuse. What it measures of itself is
+      what decides where it may be used (FS-194 to FS-197).
+    type: object
+    additionalProperties: false
+    dependentRequired:
+      falsePositiveRate: [validatedCandidates]
+      validatedCandidates: [falsePositiveRate]
+    # A program or a call, one of the two (FS-947); a judge program is a call's (FS-950), and a
+    # call's resources are its judge program's; a call takes the cases where the Check has them.
+    oneOf:
+      - { required: [runs], not: { required: [call] } }
+      - { required: [call], not: { required: [runs] } }
+    allOf:
+      - if: { required: [runs] }
+        then:
+          properties: { judge: { not: { required: [program] } } }
+      - if: { required: [call, resources] }
+        then:
+          required: [judge]
+          properties: { judge: { required: [program] } }
+      - if: { required: [call, cases] }
+        then: { properties: { call: { required: [cases] } } }
+      - if:
+          required: [call]
+          not: { required: [cases] }
+        then: { properties: { call: { not: { required: [cases] } } } }
+    properties:
+      call:
+        description: >-
+          In place of `runs`, a call of an installed Tool that judges (area 12.1; TOOLS.md,
+          T-17): drome makes it, with no unit, sending the judged output as an artifact under the
+          argument `output` names and, where the Check declares `cases`, the cases as one
+          artifact of JSON lines under the argument `cases` names (FS-947, FS-948). Its result
+          is the Check's (FS-949), within `maxRunSeconds`, else 600 seconds (FS-952). Decided by
+          the owner, 2026-11-25 (OQ-79, 4a) and 2026-11-28 (A, (a)).
+        type: object
+        additionalProperties: false
+        required: [tool, output]
+        properties:
+          tool:
+            description: A call reference, `<tool>.<call>` (area 11.1).
+            type: string
+            minLength: 3
+          arguments:
+            description: >-
+              Given to the call as written; never the `output` or `cases` argument
+              (`argument-is-drome's`, FS-947).
+            type: object
+          output:
+            description: The name of the argument that takes the judged output, as an artifact.
+            type: string
+            minLength: 1
+          cases:
+            description: The name of the argument that takes the cases, as an artifact.
+            type: string
+            minLength: 1
+          maxRunSeconds:
+            description: The Check's limit on the call, in place of 600 seconds (FS-952).
+            type: integer
+            minimum: 1
+      runs:
+        description: >-
+          How the check is run. A program, in its own execution unit, outside the producer. It
+          reports by exit status: 0 pass, 1 fail, 2 undecided; any other ending is an error
+          (FS-366).
+        type: object
+        additionalProperties: false
+        required: [image, command]
+        properties:
+          image: { type: string, minLength: 1 }
+          command:
+            type: array
+            minItems: 1
+            items: { type: string }
+      cases:
+        description: >-
+          A Dataset labelled `evaluation-only` whose current items are the cases this Check
+          judges, each item one case, read in its unit with `drome-input` (FS-710, FS-711). With
+          `cases` the Check reports a result for each case in one run, the weights loaded once.
+          Decided by the owner, 2026-11-14 (OQ-72).
+        $ref: "#/$defs/ref"
+      judge:
+        description: >-
+          How each case's answer is judged, one method per Check (FS-713): omitted, the Check's
+          program reports each result; `model`, a Model drome calls through its gateway under
+          placement, never the Model judged (FS-714); `person`, the owner or the session, every
+          case of a comparison in one question (FS-715). With `model` or `person` the program
+          writes each case's answer and drome judges it. Decided by the owner, 2026-11-14 (OQ-72).
+          `program`, for a Check that declares `call` alone, a program in a unit of its own that
+          judges the call's answers (FS-950), 2026-11-28 (OQ-79, A).
+        type: object
+        additionalProperties: false
+        minProperties: 1
+        maxProperties: 2
+        properties:
+          model: { $ref: "#/$defs/ref" }
+          person: { enum: [owner, session] }
+          program:
+            type: object
+            additionalProperties: false
+            required: [image, command]
+            properties:
+              image: { type: string, minLength: 1 }
+              command:
+                type: array
+                minItems: 1
+                items: { type: string }
+          instructions:
+            description: What the judge is told a passing answer is; with `model` or `person`.
+            type: string
+            minLength: 1
+        oneOf:
+          - required: [model]
+            not: { anyOf: [{ required: [person] }, { required: [program] }] }
+          - required: [person]
+            not: { anyOf: [{ required: [model] }, { required: [program] }] }
+          - required: [program]
+            not: { anyOf: [{ required: [model] }, { required: [person] }, { required: [instructions] }] }
+      falsePositiveRate:
+        description: >-
+          The measured share of wrong work this check passes, declared by the owner from a
+          measurement made elsewhere. A check declaring neither this nor validatedCandidates is
+          unvalidated, and a fuse or an acceptance contract needs one that declares both
+          (FS-196, FS-263). Half a measurement is refused (FS-351).
+        type: number
+        minimum: 0
+        maximum: 1
+      validatedCandidates:
+        description: >-
+          The number of candidates the check was validated for. A fuse may not use it above
+          that number, a width range counting at its maximum (FS-195, FS-349).
+        type: integer
+        minimum: 1
+      resources:
+        description: >-
+          What the Check's unit is given, as a program node's resources are (FS-335 to FS-340):
+          a Check of a Model's weights may need a GPU (area 7.2). Decided by the owner,
+          2026-10-10, at the review of area 7.3. Omitted, the unit has the fixed limits every
+          undeclared unit has. For a Check that declares `call`, its judge program's unit's
+          (FS-950): the call's resources are its Tool's.
+        $ref: "#/$defs/resources"
+      flagged:
+        description: >-
+          Set by the owner, on a new version, when the check has been found to pass wrong work.
+          While the newest version is flagged, a job naming any version of the check is refused;
+          a later version without it trusts the check again (FS-197).
+        type: boolean
+        default: false
+
+  # ---------------------------------------------------------------------------------------
+  # Model
+
+  modelSpec:
+    description: A model drome may use, reached only through drome's model gateway.
+    type: object
+    additionalProperties: false
+    required: [price]
+    anyOf:
+      - required: [endpoint]
+      - required: [weights]
+    # A Model reached at an endpoint names what that endpoint is asked for (FS-415).
+    # On Claude Code's wire it names the version measured, and no credential (FS-531).
+    allOf:
+      - if: { required: [endpoint] }
+        then: { required: [model] }
+      - if: { required: [endpoint], properties: { endpoint: { const: "claude-code:" } } }
+        then: { required: [claudeCode], not: { anyOf: [{ required: [credential] }, { required: [responseLimit] }] } }
+        else: { not: { required: [claudeCode] } }
+    properties:
+      model:
+        description: >-
+          What the endpoint is asked for: sent verbatim as every request's `model` field (FS-414),
+          in whatever form the server names its models — `gemma4:e2b-text`, `openai/gpt-oss-20b`.
+          The Model's own name is never sent. Required wherever `endpoint` is (FS-415). Decided by
+          the owner, 2026-10-18 (OQ-26).
+        type: string
+        minLength: 1
+      endpoint:
+        description: >-
+          Where the model is served — local, on the network, or a cloud provider. A version made
+          by registration has none until the owner declares one, and cannot be used before
+          (FS-334); drome does not serve models. `claude-code:` names Claude Code's wire: the
+          gateway runs `claude -p` for each request (area 1.11, OQ-51).
+        type: string
+        format: uri
+      outside:
+        description: >-
+          Marked by the owner as from outside the trust boundary. Outputs of attempts that use
+          it, and everything derived from them, carry the use restriction outside-provenance
+          (FS-307).
+        type: boolean
+        default: false
+      weights:
+        description: >-
+          For a model a job registered: the digest of the weights artifact it was registered
+          from. Set by registration (FS-330, FS-331); the owner names it again in the version
+          that adds an endpoint, which carries the weights' labels (FS-334).
+        type: string
+        pattern: "^[0-9a-f]{64}$"
+      timeoutSeconds:
+        description: >-
+          How long drome waits for the next byte from the server before it abandons the request
+          as timed out (FS-92). A stream that keeps sending is never cut by it.
+        type: number
+        exclusiveMinimum: 0
+        default: 300
+      toolCalls:
+        description: >-
+          Whether the model's server serves tool calls. false: every request to it carries no
+          tools and no tool_choice, and admission refuses it for a node that needs a tool call
+          (FS-510). Decided by the owner, 2026-10-28 (OQ-48).
+        type: boolean
+        default: true
+      claudeCode:
+        description: >-
+          For a Model on Claude Code's wire (`endpoint: claude-code:`), and only there: the
+          version of Claude Code it was measured on. The gateway runs no request when the
+          installed `claude` reports another (FS-531, FS-539). Decided by the owner, 2026-10-31
+          (OQ-51).
+        type: object
+        additionalProperties: false
+        required: [version]
+        properties:
+          version: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$" }
+      responseLimit:
+        description: >-
+          The field under which a node's maxTokens is sent to this Model's endpoint (FS-945):
+          max_tokens, which llama-server, Ollama and Groq take, or max_completion_tokens, which
+          OpenAI's newer models require. Refused on Claude Code's wire (FS-946). Corrected
+          2026-11-27, issue #350.
+        enum: [max_tokens, max_completion_tokens]
+        default: max_tokens
+      contextWindow:
+        description: >-
+          The model's window in its own tokens; an upper limit on any context budget. Omitted, drome
+          reads it from the server when the version is applied, or takes 8,192 when the server
+          names none (FS-610 to FS-613); declared, it is checked against the server's and refused
+          when larger (FS-614). Decided by the owner, 2026-11-10 (OQ-61).
+        type: integer
+        minimum: 1
+      concurrency:
+        description: >-
+          The most requests drome has in flight to this model's server at once; the rest wait,
+          first in, first out (FS-701). Models naming the same `endpoint` and `model` share one
+          limit, the smallest declared (FS-702). Omitted, no limit. Decided by the owner,
+          2026-11-14 (#286).
+        type: integer
+        minimum: 1
+      credential:
+        description: >-
+          The Secret the gateway sends to this model's endpoint, resolved in the project of the
+          attempt making the request, as a tool's is (FS-302). A project with no secret of that
+          name has the request refused before it is sent.
+        $ref: "#/$defs/ref"
+      cache:
+        description: >-
+          What the model's server supports for keeping projects' caches apart, declared by the
+          owner. drome applies the highest step in ARCHITECTURE.md's order (namespace, a salted
+          prefix, a credential per project, no reuse) and records which (FS-309). Omitted,
+          [prefix]: the salt, which isolates by construction on any server keying its cache on
+          content.
+        type: object
+        additionalProperties: false
+        properties:
+          supports:
+            type: array
+            items: { enum: [namespace, prefix, credential] }
+            uniqueItems: true
+      price:
+        description: US dollars per million tokens. Spend is priced from it (FS-108).
+        type: object
+        additionalProperties: false
+        required: [inputPerMTok, outputPerMTok]
+        properties:
+          inputPerMTok: { type: number, minimum: 0 }
+          outputPerMTok: { type: number, minimum: 0 }
+
+  # ---------------------------------------------------------------------------------------
+  # Policy
+
+  policySpec:
+    description: >-
+      What any job under this policy may do. Written by the owner. The layers are ordered: the
+      base policy, which nothing can relax (FS-252, FS-253); the owner's policy, the Policy named
+      owner in shared (FS-961); a project's policy, which may only tighten the owner's (FS-300);
+      and each job's declaration, which may only tighten its policy (FS-118).
+    type: object
+    additionalProperties: false
+    properties:
+      description:
+        description: Free text for people. It never enters a model's context (FS-81).
+        type: string
+      isolation:
+        description: The weakest isolation an attempt may run under (FS-52, FS-53).
+        enum: [full, partial]
+        default: full
+      leaseSeconds:
+        description: >-
+          How soon drome must notice that an execution unit stopped (FS-119). It is also the
+          lease a runner holds on its claim, renewed at least every half of it (FS-206), and
+          lapsing frees the attempt (FS-207). Omitted, 30.
+        type: integer
+        minimum: 1
+        default: 30
+      blockLimit:
+        description: >-
+          How many times a node may block before its question is addressed to a person
+          (FS-117).
+        type: integer
+        minimum: 1
+      approvers:
+        description: >-
+          The people who may answer this policy's approval questions (FS-34 to FS-38), named by
+          the user drome's API sees them as. Absent or empty, no answerer is configured, and an
+          act that waits for an approval is denied at once (FS-36). Until area 4.2 routes
+          questions, an approval question is addressed to these people and to no one else.
+          Decided by the owner, 2026-09-24. From area 4.2, the people who may answer any of this
+          policy's questions that reaches a person. From area 8.3, absent in every layer, the
+          owner (FS-429); declared empty, still no one.
+        type: array
+        items: { $ref: "#/$defs/name" }
+        uniqueItems: true
+      readers:
+        description: >-
+          For each principal, the people who may read a question private to it (FS-221). A
+          question private to several principals is readable only by someone every one of them
+          lists. Content private to the job itself is readable by the policy's approvers and the
+          scheduling agent, whatever this lists. Decided by the owner, 2026-09-29. A principal
+          with no entry here is readable by the owner and the session (FS-709); an entry decides
+          alone, and its `people` may name `session`. Decided by the owner, 2026-11-14 (#289).
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [principal, people]
+          properties:
+            principal: { $ref: "#/$defs/name" }
+            people:
+              type: array
+              items: { $ref: "#/$defs/name" }
+              uniqueItems: true
+      reservedForPerson:
+        description: >-
+          Further risk classes whose questions are offered to a person and nobody else
+          (FS-215). delete, spend and send-outside are reserved by the base policy whatever
+          this lists (FS-216).
+        type: array
+        items: { $ref: "#/$defs/name" }
+        uniqueItems: true
+      mode:
+        description: >-
+          How a change to this policy reaches jobs already running (FS-256): follow, for
+          attempts that start after it; pinned, for a job's whole run under the version it was
+          admitted with. It governs changes to this layer alone. A running attempt is never
+          changed underneath (FS-255).
+        enum: [follow, pinned]
+        default: follow
+      questions:
+        description: >-
+          The default deadline and expiry action for questions whose node declares none
+          (FS-225). As on a node, the action default carries the answer to take (FS-226).
+        type: object
+        additionalProperties: false
+        required: [deadlineSeconds, onExpiry]
+        properties:
+          deadlineSeconds: { type: integer, minimum: 1 }
+          onExpiry: { enum: [fail, default, cancelSubgraph] }
+          default:
+            description: The answer taken when onExpiry is default.
+          agentSeconds:
+            description: >-
+              How long a question is offered to the scheduling agent before it is offered to a
+              person, unless the agent answers or passes first (FS-213). Omitted, the base
+              policy's 600. Decided by the owner, 2026-09-29.
+            type: integer
+            minimum: 1
+            default: 600
+        allOf:
+          - if:
+              properties: { onExpiry: { const: default } }
+              required: [onExpiry]
+            then: { required: [default] }
+      notify:
+        description: >-
+          The channel tool drome calls each time a question is offered to a person (FS-222).
+          Admission rejects a job whose policy declares none (FS-354). The call passes the
+          label check, and carries only where the question waits if the question's labels
+          forbid the channel (FS-223). The name `inbox` is drome's own channel, which records an
+          entry a person reads instead of calling a Tool (area 4.6, FS-420); the base policy's
+          channel is `inbox` unless drome is started with `--notify` (FS-419).
+        $ref: "#/$defs/ref"
+      resourceWaitSeconds:
+        description: >-
+          How long an attempt may wait for its resources before its node blocks, for nodes that
+          declare no wait (FS-337, FS-338).
+        type: integer
+        minimum: 1
+      adoption:
+        description: >-
+          For each Model or Skill a job may register: the cases a registration is run on beside
+          the current version, and the margin by which it must beat it before the owner is asked
+          (FS-327 to FS-329). Fixed by the owner; a job cannot change them. The comparison runs
+          as the registering job, on its budget and under its labels (FS-252, FS-327).
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [kind, name, cases, margin]
+          if: { properties: { kind: { const: Skill } } }
+          then:
+            required: [model]
+            properties: { cases: { items: { required: [task] } } }
+          else:
+            not: { required: [model] }
+            properties: { cases: { items: { not: { required: [task] } } } }
+          properties:
+            kind: { enum: [Model, Skill] }
+            name: { $ref: "#/$defs/name" }
+            model:
+              description: >-
+                For a Skill: the Model the comparison's agent attempts use, each with one version
+                of the Skill loaded (decided by the owner, 2026-10-10, at the review of area 7.2).
+              $ref: "#/$defs/ref"
+            cases:
+              description: >-
+                For a Skill, each case is a task an agent attempt carries out with the version
+                loaded, and the Check that judges its output. For a Model, each case is a Check
+                that judges the version's weights, offline in its own unit: a registered Model has
+                no endpoint to call (FS-334).
+              type: array
+              minItems: 1
+              items:
+                type: object
+                additionalProperties: false
+                required: [check]
+                properties:
+                  check: { $ref: "#/$defs/ref" }
+                  task: { type: string, minLength: 1 }
+            margin:
+              description: How many more cases the registration must pass than the current version.
+              type: integer
+              minimum: 1
+      maxResources:
+        description: The most any node under this policy may declare (FS-336).
+        $ref: "#/$defs/resources"
+      maxWidth:
+        description: The greatest width any node under this policy may declare (FS-174).
+        type: integer
+        minimum: 1
+      candidateRetentionSeconds:
+        description: >-
+          How long a candidate a fuse did not emit stays readable, counted from the fuse's
+          emission. After it, the candidate resolves to a retention record and no longer to
+          content (FS-199, FS-200). Omitted, 432000: five days.
+        type: integer
+        minimum: 0
+      loopThreshold:
+        description: >-
+          How many identical calls in a row an attempt may make before the next is stopped
+          (FS-110).
+        type: integer
+        minimum: 1
+      agora:
+        description: How the members of a conversation are carried (area 9.2).
+        type: object
+        additionalProperties: false
+        properties:
+          waitSeconds:
+            description: >-
+              The longest one `drome_wait` call waits (FS-460); a call asking for more waits
+              this long. Omitted, 60.
+            type: integer
+            minimum: 1
+      context:
+        type: object
+        additionalProperties: false
+        properties:
+          defaultBudget:
+            description: >-
+              The context budget a node declaring "auto" runs with (FS-67). Absent, "auto" is
+              the model's context window (FS-68).
+            type: integer
+            minimum: 1
+          warnFraction:
+            description: The share of the budget past which a request carries the warning (FS-78).
+            type: number
+            exclusiveMinimum: 0
+            maximum: 1
+          spill:
+            description: When a tool result is spilled, and how much of it stays in the request (FS-72).
+            type: object
+            additionalProperties: false
+            required: [limitBytes, headBytes, tailBytes]
+            properties:
+              limitBytes: { type: integer, minimum: 1 }
+              headBytes: { type: integer, minimum: 0 }
+              tailBytes: { type: integer, minimum: 0 }
+      placement:
+        description: >-
+          What labels bind: which models and tools may receive content of a given
+          confidentiality (FS-160, FS-162), checked at admission and again on every call
+          (FS-163). A job is held to the placement of every layer: a model or a tool is placed
+          only where the owner's policy, its project's and its own each list it, a layer with
+          no entry for the confidentiality not binding (FS-963).
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [confidentiality]
+          properties:
+            confidentiality: { enum: [public, internal, private] }
+            models:
+              description: The models content of this confidentiality may be sent to.
+              type: array
+              items: { $ref: "#/$defs/ref" }
+            tools:
+              description: The tools it may be sent to.
+              type: array
+              items: { $ref: "#/$defs/ref" }
+      useRestrictions:
+        description: >-
+          The use restrictions this policy names, which unlabelled data receives (FS-155).
+        type: array
+        items: { type: string, minLength: 1 }
+        uniqueItems: true
+      baseRules:
+        description: >-
+          The base policy's rules, each stated so that a policy can be seen to keep it or to
+          relax it (FS-253). Every value is the base policy's or stricter; a looser one is
+          refused, naming the rule it breaks. Omitted, every rule is the base policy's. Decided
+          by the owner, 2026-10-03.
+        type: object
+        additionalProperties: false
+        properties:
+          unlabelledArtifacts:
+            description: >-
+              What an artifact nothing has labelled is (FS-155): strictest, the base policy's, is
+              private to the job with every use restriction the policy names; internal and
+              public are looser, and refused.
+            enum: [strictest, internal, public]
+            default: strictest
+          reservedClasses:
+            description: >-
+              The risk classes whose questions are offered to a person and nobody else (FS-216).
+              It must hold delete, spend and send-outside, and may hold more; a policy that
+              leaves one out is refused. Further classes may also be given as reservedForPerson
+              (FS-215), and the two lists are read together.
+            type: array
+            items: { $ref: "#/$defs/name" }
+            uniqueItems: true
+          egress:
+            description: >-
+              Where drome and its units may connect (FS-252): task-only, the base policy's, is
+              the recorded calls of a job and nothing else; any is looser, and refused.
+            enum: [task-only, any]
+            default: task-only
+      sessionResponses:
+        description: >-
+          How the session's response to a request is read (FS-526, FS-706): `untrusted`, the
+          default, labels the attempt it starts `untrusted`; `trusted` adds no label, as an
+          owner's response does, recorded as this policy's doing. The owner vouches for their
+          session. Decided by the owner, 2026-11-14 (#287).
+        enum: [untrusted, trusted]
+        default: untrusted
+      recovery:
+        description: The most any node under this policy may declare (FS-118).
+        type: object
+        additionalProperties: false
+        properties:
+          maxTransientRetries: { type: integer, minimum: 0 }
+          maxCapabilityRetries:
+            description: The most `capability.retries` a node may declare (FS-697); the base policy's is 2.
+            type: integer
+            minimum: 0
+          maxEscalations: { type: integer, minimum: 0 }
+          escalationModels:
+            description: The models escalation may use (FS-100).
+            type: array
+            items: { $ref: "#/$defs/ref" }
+            uniqueItems: true
+
+  # ---------------------------------------------------------------------------------------
+  # Project
+
+  projectSpec:
+    description: >-
+      The unit of ownership (section 6). A soft boundary within one drome; a hard boundary is a
+      separate drome, and nothing here declares it.
+    type: object
+    additionalProperties: false
+    required: [members]
+    properties:
+      members:
+        description: >-
+          Who may declare in this project, which kinds, and which tools their jobs may use
+          (FS-299). Principals live here and nowhere else.
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [principal, kinds]
+          properties:
+            principal: { $ref: "#/$defs/name" }
+            kinds:
+              type: array
+              items: { enum: [Job, Policy, Role, Tool, Secret, Model, Check, Template, Skill, Dataset, Schedule, Project, Conversation] }
+              uniqueItems: true
+            tools:
+              description: >-
+                The tools this member's jobs may use; a job may use no other (FS-251). By
+                default only the owner writes policies, tools, models and checks (FS-249).
+                Tools alone are listed per member: what else a job may name is what its
+                project holds, and what that content may reach is the label placement.
+                A server Tool's name is all its calls; `<tool>.<call>` is one (FS-884).
+              type: array
+              items: { $ref: "#/$defs/toolRef" }
+      acceptsExportsFrom:
+        description: >-
+          The projects whose jobs may export into this one (FS-361). Omitted, none may. Consent
+          is the receiver's, written down; each crossing is still an act (FS-305).
+        type: array
+        items: { $ref: "#/$defs/name" }
+        uniqueItems: true
+      policy:
+        description: The project's policy, which may only tighten the owner's (FS-300).
+        $ref: "#/$defs/ref"
+      budget:
+        description: >-
+          A cap on the project's spend per period, across all its jobs (FS-301). Periods run in
+          fixed lengths from the project's creation, in UTC, and each job records the one it is
+          charged to.
+        type: object
+        additionalProperties: false
+        required: [perPeriodUsd, periodSeconds]
+        properties:
+          perPeriodUsd: { type: number, exclusiveMinimum: 0 }
+          periodSeconds: { type: integer, minimum: 1 }
+      storage:
+        description: Where the project's execution detail lives (FS-303).
+        type: object
+        additionalProperties: false
+        properties:
+          detailLogsHost: { type: string, minLength: 1 }
+
+  # ---------------------------------------------------------------------------------------
+  # Schedule
+
+  scheduleSpec:
+    description: >-
+      Another way of submitting: each firing admits a new job (FS-289). Time and manual
+      triggers only for now; event triggers are not yet specified (OQ-11).
+    type: object
+    additionalProperties: false
+    required: [trigger, job, budget]
+    properties:
+      trigger:
+        type: object
+        additionalProperties: false
+        properties:
+          cron: { type: string, minLength: 1 }
+          timeZone:
+            description: Required with cron; a time is never implied (FS-290).
+            type: string
+            minLength: 1
+          manual: { type: boolean }
+        allOf:
+          - if: { required: [cron] }
+            then: { required: [timeZone] }
+        anyOf:
+          - required: [cron]
+          - required: [manual]
+      job:
+        description: The job each firing admits, declared inline or named by its Template (FS-398).
+        $ref: "#/$defs/jobSpec"
+      overlap:
+        description: >-
+          When a firing is due while the previous run goes on (FS-291); replace cancels the
+          previous job as its deadline would (FS-265).
+        enum: [skip, queue, replace]
+        default: skip
+      missed:
+        description: What to do about firings missed while drome was down (FS-292).
+        type: object
+        additionalProperties: false
+        properties:
+          runLatest: { type: boolean, default: true }
+          withinSeconds: { type: integer, minimum: 1, default: 86400 }
+      budget:
+        description: >-
+          A cap per period, across its runs (FS-294); each run has its job's own budget.
+          Periods run in fixed lengths from the schedule's first admission, in UTC, and each
+          firing records the one it is charged to.
+        type: object
+        additionalProperties: false
+        required: [perPeriodUsd, periodSeconds]
+        properties:
+          perPeriodUsd: { type: number, exclusiveMinimum: 0 }
+          periodSeconds: { type: integer, minimum: 1 }
+
+  # ---------------------------------------------------------------------------------------
+  # Job
+
+  jobSpec:
+    description: >-
+      One graph to run, with the contract that decides whether its result is accepted, and
+      the budget it may spend (section 5).
+    type: object
+    additionalProperties: false
+    # A job naming a Template takes the rest from it (FS-395); otherwise it declares all four.
+    allOf:
+      - if: { not: { required: [template] } }
+        then: { required: [nodes, accepts, budget, result] }
+      - if: { required: [params] }
+        then: { required: [template] }
+    properties:
+      template:
+        description: >-
+          The Template this job is made from (area 8.2). Each top-level field the job declares
+          is used in place of the Template's, `nodes` whole (FS-395). Resolved to a version at
+          admission, or at each firing for a schedule's job (FS-397, FS-398).
+        $ref: "#/$defs/ref"
+      params:
+        description: The Template's parameters, by name; checked at admission (FS-396).
+        type: object
+        propertyNames: { pattern: "^[a-z][a-zA-Z0-9]*$" }
+      result:
+        description: >-
+          The node whose output is the job's result: what the acceptance contract checks
+          (FS-262), what an abandoned job delivers (FS-267), what a blocked path is measured
+          against (FS-268) and what the receipt names (FS-280). Declared, never inferred
+          (FS-356), and never fanned out: width at the end of a job is a fuse (FS-368).
+        $ref: "#/$defs/name"
+      accepts:
+        description: >-
+          The acceptance contract: deterministic checks first, a judge on what they leave, a
+          person on what the judge does not decide (FS-259). Sealed at admission (FS-260);
+          amended only by a person, on the job's proposal (FS-261), and never by re-applying
+          the declaration (FS-358).
+        type: object
+        additionalProperties: false
+        properties:
+          checks:
+            description: The deterministic checks, run first (FS-259).
+            type: array
+            items: { $ref: "#/$defs/ref" }
+            uniqueItems: true
+          judge: { $ref: "#/$defs/ref" }
+          judgeMeasured:
+            description: >-
+              The owner's declaration of how often the judge passes work people rejected, and
+              on how many cases, measured elsewhere as a check's rate is (FS-194). Both or
+              neither (FS-351). A judge without it never has the last word (FS-373).
+            type: object
+            additionalProperties: false
+            required: [falsePositiveRate, measuredCases]
+            properties:
+              falsePositiveRate: { type: number, minimum: 0, maximum: 1 }
+              measuredCases: { type: integer, minimum: 1 }
+          person:
+            description: >-
+              Whether a person decides what the judge does not. Unanswered at its deadline,
+              the job is abandoned rather than discharged (FS-357).
+            type: boolean
+            default: false
+        dependentRequired:
+          judgeMeasured: [judge]
+        anyOf:
+          - { required: [checks], properties: { checks: { minItems: 1 } } }
+          - required: [judge]
+          - { required: [person], properties: { person: { const: true } } }
+        # An unmeasured judge is followed by a person (FS-373).
+        if: { required: [judge], not: { required: [judgeMeasured] } }
+        then: { required: [person], properties: { person: { const: true } } }
+      budget:
+        description: The job's budget, bounding all its nodes together (FS-264, FS-265).
+        type: object
+        additionalProperties: false
+        required: [costCapUsd, deadlineSeconds]
+        properties:
+          costCapUsd: { type: number, exclusiveMinimum: 0 }
+          deadlineSeconds: { type: integer, minimum: 1 }
+      objective:
+        description: >-
+          What the job maximises and what it holds as limits. Required where any node leaves a
+          range open (FS-273).
+        type: object
+        additionalProperties: false
+        required: [maximise, within]
+        properties:
+          maximise:
+            description: >-
+              checksPassed — the acceptance contract's checks; speed — the shortest wall-clock
+              time, a scheduling objective the owner decided (#1).
+            enum: [checksPassed, speed]
+          within:
+            type: array
+            items: { enum: [budget, deadline] }
+            uniqueItems: true
+      policy:
+        description: The Policy the job runs under.
+        $ref: "#/$defs/ref"
+      nodes:
+        type: array
+        minItems: 1
+        items: { $ref: "#/$defs/node" }
+
+  node:
+    type: object
+    additionalProperties: false
+    required: [name, executes]
+    properties:
+      name:
+        $ref: "#/$defs/name"
+      executes:
+        description: >-
+          agent — a model inside drome's agent loop; program — code with no model in it.
+          Omitted, drome infers it before the schema checks the node: program when the node
+          declares program, agent otherwise, and records it (FS-440). The schema describes the
+          node as completed, so the field stays required here. append — no unit: drome appends
+          the node's inputs to its `appendsTo` Dataset itself, declared and never inferred
+          (FS-953; OQ-79, 4a).
+        enum: [agent, program, append]
+      role:
+        description: >-
+          The Role this agent node takes what it does not declare from (area 8.1, FS-390). The
+          node keeps its own name, task, inputs, place in the graph and declared effects.
+        $ref: "#/$defs/ref"
+      touches:
+        description: >-
+          Declared kind. The recorded kind is effect if this says effect or the node is
+          granted an acts tool (FS-27).
+        enum: [derivation, effect]
+        default: derivation
+      graphRole:
+        description: >-
+          work; check — judges another output and emits a verdict with evidence (FS-89); or
+          declassify — lowers labels, under approval, and is an effect (FS-166, FS-167); or
+          fuse — takes the candidates of a fanned-out node and emits one output (FS-179 to
+          FS-191).
+        enum: [work, check, declassify, fuse]
+        default: work
+      instructions:
+        description: The agent's instructions. Never pruned (FS-69); first in every request (FS-65).
+        type: string
+      skills:
+        description: Skills loaded for the task, second in every request (FS-65).
+        type: array
+        items: { $ref: "#/$defs/ref" }
+      task:
+        description: The task. Never pruned (FS-69).
+        type: string
+      model:
+        description: The model an agent node starts on.
+        $ref: "#/$defs/ref"
+      program:
+        description: What a program node runs, inside its execution unit.
+        type: object
+        additionalProperties: false
+        required: [image, command]
+        properties:
+          image:
+            description: >-
+              The image the unit runs (FS-47). An agent node has no image: its unit runs
+              drome's agent loop and nothing else (FS-48).
+            type: string
+            minLength: 1
+          command:
+            type: array
+            minItems: 1
+            items: { type: string }
+      checkpoint:
+        description: >-
+          A path inside the execution unit that a program node's attempt writes and the next
+          attempt of that node starts with (FS-113 to FS-115). Programs only.
+        type: string
+        minLength: 1
+      grows:
+        description: >-
+          What this node may add to the graph while it runs (FS-229). Omitted, it may add
+          nothing. Every node it creates is admitted like a declared one (FS-230), reads only
+          nodes that exist (FS-231), has no more authority than it (FS-234) and counts against
+          these caps (FS-232) — as does anything those nodes create, since a created node
+          declares no allowance of its own (FS-355).
+        type: object
+        additionalProperties: false
+        required: [maxNodes, maxDepth]
+        properties:
+          maxNodes: { type: integer, minimum: 1 }
+          maxDepth:
+            description: >-
+              Depth is the owner's plus one, and durable (FS-233). A declared node is at depth
+              1, so the nodes it creates are at 2, and a maxDepth of 2 lets it create nodes but
+              lets them create none. Decided by the owner, 2026-09-29.
+            type: integer
+            minimum: 2
+          maxWidth:
+            description: The greatest width a created node may declare (FS-232).
+            type: integer
+            minimum: 1
+      questions:
+        description: >-
+          How this node's questions expire (FS-224, FS-226). An approval that expires is
+          denied whatever is declared here (FS-227).
+        type: object
+        additionalProperties: false
+        required: [deadlineSeconds, onExpiry]
+        properties:
+          deadlineSeconds: { type: integer, minimum: 1 }
+          onExpiry:
+            enum: [fail, default, cancelSubgraph]
+          default:
+            description: The answer taken when onExpiry is default.
+        allOf:
+          - if:
+              properties: { onExpiry: { const: default } }
+              required: [onExpiry]
+            then: { required: [default] }
+      resolver:
+        description: >-
+          The resolver task offered this node's questions first (FS-213). It must differ from
+          the node in context or authority — its inputs, its instructions or its granted tools;
+          a different model alone is not enough (FS-214). Omitted fields are the node's own.
+        type: object
+        additionalProperties: false
+        properties:
+          model: { $ref: "#/$defs/ref" }
+          instructions: { type: string }
+          inputs:
+            type: array
+            items: { $ref: "#/$defs/input" }
+          tools:
+            type: array
+            items: { $ref: "#/$defs/toolRef" }
+        anyOf:
+          - required: [inputs]
+          - required: [instructions]
+          - required: [tools]
+      width:
+        description: >-
+          How many attempts of this node run as candidates (FS-168): a number, fixed, or a
+          range drome chooses within, recording why (FS-270, FS-271). Above 1 the node must be
+          a derivation (FS-173), must be read only by its fuse (FS-176), must have exactly
+          one fuse (FS-385), and may not exceed the policy's maximum (FS-174) — a range
+          being checked at its maximum (FS-349).
+        oneOf:
+          - { type: integer, minimum: 1 }
+          - type: object
+            additionalProperties: false
+            required: [auto, max]
+            properties:
+              auto: { const: true }
+              max: { type: integer, minimum: 1 }
+        default: 1
+      attemptModels:
+        description: >-
+          For a fanned-out node: the models its branches are spread across, taken in
+          declaration order and cycling (FS-170). There may be no more of them than the width
+          (FS-348). Omitted, every attempt runs the node's model (FS-169).
+        type: array
+        minItems: 1
+        items: { $ref: "#/$defs/ref" }
+      fuse:
+        description: >-
+          For a fuse node: what it fuses, how, and with which checks.
+        type: object
+        additionalProperties: false
+        required: [of, mode]
+        properties:
+          of:
+            description: >-
+              The fanned-out node whose candidates this fuse reads. A node of width above 1
+              is named by exactly one fuse (FS-385).
+            $ref: "#/$defs/name"
+          mode:
+            description: >-
+              select emits one candidate unchanged; synthesise emits a new artifact drawn from
+              them, written by the judge, which it therefore needs (FS-186, FS-386); firstPass emits the first candidate to pass its checks and cancels
+              the rest (FS-187, FS-188), and needs a validated check and no judge (FS-189).
+            enum: [select, synthesise, firstPass]
+          checks:
+            description: >-
+              The deterministic checks, run on every candidate before any judge (FS-181), in
+              the order declared and none of them skipped (FS-198). A firstPass fuse runs them
+              as each candidate arrives (FS-187).
+            type: array
+            items: { $ref: "#/$defs/ref" }
+            uniqueItems: true
+          judge:
+            description: >-
+              The model that does the fuse's model work: it ranks what the checks leave
+              (FS-184) and, for synthesise, writes the output (FS-386). Omitted, the checks must
+              decide alone; one of the two is required (FS-350).
+            $ref: "#/$defs/ref"
+        anyOf:
+          - required: [checks]
+          - required: [judge]
+      inputs:
+        description: >-
+          The outputs of other nodes this node may read (FS-63). Each names the node it
+          comes from, and the type it expects, which must match that node's output contract
+          (FS-131, FS-132). A node may read any earlier output of its job, not only its
+          immediate producers (FS-129).
+        type: array
+        items: { $ref: "#/$defs/input" }
+        uniqueItems: true
+      staleness:
+        description: >-
+          What happens to this node when an input it read is superseded (FS-140): continue
+          with its output published and marked stale, discard its output, or re-derive it
+          against the replacement. Omitted means re-derive (FS-141). An effect that has
+          already acted is never re-derived (FS-143).
+        enum: [continue, discard, re-derive]
+        default: re-derive
+      appendsTo:
+        description: >-
+          For an effect node: the Dataset it may append to (FS-320). Nothing else appends.
+        $ref: "#/$defs/ref"
+      registers:
+        description: >-
+          For an effect node: the Model or Skill it may register a new version of, from an
+          artifact it reads (FS-325). Every registration waits for the owner (FS-326).
+        type: object
+        additionalProperties: false
+        required: [kind, name]
+        properties:
+          kind: { enum: [Model, Skill] }
+          name: { $ref: "#/$defs/name" }
+      resources:
+        description: What a program node's unit is given (FS-335, FS-337 to FS-340).
+        $ref: "#/$defs/resources"
+      exportsTo:
+        description: >-
+          For an effect node: the project this node exports an artifact to, and the name it
+          takes there (FS-360). The receiving project must accept exports from this one
+          (FS-361), and the crossing is an act like any other (FS-305).
+        type: object
+        additionalProperties: false
+        required: [project, as]
+        properties:
+          project: { $ref: "#/$defs/name" }
+          as: { $ref: "#/$defs/name" }
+      agora:
+        description: >-
+          The Conversations of the job's own project this node joins (area 9.1, FS-400): its
+          attempts are offered drome_post (FS-402) and receive the messages posted (FS-403). Only
+          a work agent that is not fanned out joins, which admission checks (FS-401).
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items: { $ref: "#/$defs/name" }
+      carriesOut:
+        description: >-
+          For a program effect node: the node whose proposed action it carries out (FS-148).
+          The proposal must match the digest recorded when it was proposed (FS-149).
+        $ref: "#/$defs/name"
+      tools:
+        description: >-
+          The tools granted to the node (FS-28, FS-29): a call of a server Tool as
+          `<tool>.<call>`, or a Tool for all the calls it lists (FS-875, FS-877).
+        type: array
+        items: { $ref: "#/$defs/toolRef" }
+        uniqueItems: true
+      toolResources:
+        description: >-
+          For started Tools the node is granted (area 10.3), by name: what the unit of each call
+          this node makes of that Tool gets, in place of the Tool's own `resources`, which are
+          the most a node may ask (FS-836, FS-837). Apart from the node's own `resources`.
+        type: object
+        minProperties: 1
+        additionalProperties: { $ref: "#/$defs/resources" }
+      proposes:
+        description: >-
+          Acts tools the agent may propose but never call; a call to one is recorded as a
+          proposed action (FS-32, FS-33).
+        type: array
+        items: { $ref: "#/$defs/toolRef" }
+        uniqueItems: true
+      approval:
+        description: How the node's acts calls are approved (FS-34 to FS-39).
+        type: object
+        additionalProperties: false
+        required: [mode]
+        properties:
+          mode:
+            enum: [each, preApproved]
+          tools:
+            description: For preApproved, the tools pre-approved.
+            type: array
+            items: { $ref: "#/$defs/toolRef" }
+          targets:
+            description: >-
+              For preApproved, the values of the tools' target arguments that are pre-approved
+              (FS-39). Required where a tool listed names a targetArg (FS-944), and then every
+              tool listed must name one (FS-40); absent, the pre-approval is bounded by count
+              alone (FS-943). Amended by the owner, 2026-11-27 (OQ-79).
+            type: array
+            items: { type: string }
+          count:
+            description: For preApproved, how many pre-approved calls an attempt may make.
+            type: integer
+            minimum: 1
+        if: { properties: { mode: { const: preApproved } } }
+        then: { required: [tools, count] }
+      output:
+        $ref: "#/$defs/outputContract"
+      requests:
+        description: >-
+          Whether the node may ask the session or the owner with `end` and the class `request`
+          (FS-518). `none` leaves the class out of `end`, and a call naming it anyway is answered
+          `bad-arguments` (FS-704): for a node whose work is mechanical. Decided by the owner,
+          2026-11-14 (#284).
+        enum: [any, none]
+        default: any
+      outputs:
+        description: >-
+          Named outputs beside the final answer (FS-665), each one item a consumer reads as
+          `{from, output}` (FS-672). Every one is required (FS-670) unless declared `optional`
+          (FS-698); all are judged after the
+          attempt and published together with the final answer, or none is (FS-671). An agent
+          publishes one with `drome_publish` (FS-666 to FS-668), a program with `drome-output`
+          (FS-669).
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [name]
+          properties:
+            name:
+              description: Unique in the node, and not `answer`, which names the final answer (FS-665).
+              $ref: "#/$defs/name"
+            file:
+              description: >-
+                For an agent granted a `sandbox` Tool, and required there: the path, relative to
+                the sandbox unit's working directory, `drome_publish` reads the output from
+                (FS-667). Rejected on any other node (FS-665).
+              type: string
+              minLength: 1
+            checks:
+              description: Checks that judge this output, reading it at `/run/drome/output` (FS-671).
+              type: array
+              items: { $ref: "#/$defs/ref" }
+              uniqueItems: true
+            optional:
+              description: >-
+                Whether the attempt may end without handing this output over (FS-698); left out, it
+                is recorded absent and a node reading only absent inputs is skipped (FS-699).
+                Default false: required, as FS-670 says.
+              type: boolean
+              default: false
+            labels:
+              description: >-
+                Restrictions this output adds to the labels its attempt's reads give it; one that
+                is less restrictive in any dimension is rejected (FS-673).
+              $ref: "#/$defs/labels"
+      declassifyTo:
+        description: >-
+          For a declassify node: the labels its output carries once approved (FS-166). A
+          dimension omitted here is unchanged — the output carries what FS-156 computes — not
+          most restrictive as elsewhere (FS-155). No other node may state its output's labels
+          (FS-158).
+        $ref: "#/$defs/labels"
+      context:
+        description: >-
+          Omitted, an agent node's budget is "auto": the policy's default (FS-67), or the
+          model's context window when the policy declares none (FS-68).
+        type: object
+        additionalProperties: false
+        required: [budget]
+        properties:
+          budget:
+            description: >-
+              The most tokens any request may hold (FS-66), or "auto" for the policy's
+              default budget (FS-67, FS-68).
+            oneOf:
+              - { type: integer, minimum: 1 }
+              - { const: auto }
+      recovery:
+        description: Recovery per failure class, within the policy (FS-118).
+        type: object
+        additionalProperties: false
+        properties:
+          transient:
+            type: object
+            additionalProperties: false
+            properties:
+              retries: { type: integer, minimum: 0 }
+              backoffSeconds:
+                description: The base backoff; the k-th retry waits base × 2^(k−1) (FS-99).
+                type: number
+                minimum: 0
+          capability:
+            type: object
+            additionalProperties: false
+            properties:
+              retries:
+                description: >-
+                  How many times a `capability` failure is retried on the same model, each
+                  attempt told why the last failed, before escalating through `pool` or asking a
+                  person (FS-695, FS-696). Per model. Default 0.
+                type: integer
+                minimum: 0
+                default: 0
+              pool:
+                description: The models escalation may choose from (FS-100).
+                type: array
+                items: { $ref: "#/$defs/ref" }
+                uniqueItems: true
+              maxEscalations: { type: integer, minimum: 0 }
+          seeFailure:
+            description: Whether a new attempt is shown the failed attempt's class and reason (FS-116).
+            type: boolean
+            default: false
+          amend:
+            description: >-
+              Whether a new attempt reads the node's last outputs and amends them (FS-678 to
+              FS-681). An agent node's only (FS-677).
+            type: boolean
+            default: false
+      budget:
+        description: >-
+          The node's own limits, each optional, at least one declared: a spend cap across its
+          attempts, and the most tokens one of its responses may hold (area 1.8).
+        type: object
+        additionalProperties: false
+        minProperties: 1
+        properties:
+          costCapUsd:
+            description: The node's spend cap, across all its attempts (FS-108).
+            type: number
+            exclusiveMinimum: 0
+          maxTokens:
+            description: >-
+              The most tokens one of the node's responses may hold, sent with each of its step
+              requests as `max_tokens` (FS-452); absent, drome sets no limit (FS-453). At most its
+              Model's context window (FS-455); a response cut at it ends the attempt
+              `capability` (FS-454).
+            type: integer
+            minimum: 1
+    allOf:
+      - if: { properties: { executes: { const: agent } } }
+        then:
+          required: [task]
+          not: { anyOf: [{ required: [program] }, { required: [checkpoint] }] }
+      # instructions, model and output may come from the node's Role, which admission checks once
+      # it is applied (FS-392); without one the node declares them, each named when missing.
+      - if:
+          properties: { executes: { const: agent } }
+          not: { required: [role] }
+        then: { required: [instructions, model, output] }
+      - if: { required: [role] }
+        then: { properties: { executes: { const: agent } } }
+      - if: { properties: { executes: { const: program } } }
+        then:
+          required: [program, output]
+          not:
+            anyOf:
+              - { required: [model] }
+              - { required: [proposes] }
+      - if: { required: [fuse] }
+        then:
+          properties: { graphRole: { const: fuse } }
+          required: [graphRole]
+      - if:
+          properties: { graphRole: { const: fuse } }
+          required: [graphRole]
+        then: { required: [fuse] }
+      - if: { required: [declassifyTo] }
+        then:
+          properties: { graphRole: { const: declassify } }
+          required: [graphRole]
+      - if:
+          properties: { graphRole: { const: declassify } }
+          required: [graphRole]
+        then: { required: [declassifyTo] }
+      - if:
+          anyOf: [{ required: [appendsTo] }, { required: [registers] }, { required: [exportsTo] }]
+        then:
+          properties: { touches: { const: effect } }
+          required: [touches]
+      - if: { required: [resources] }
+        then: { properties: { executes: { const: program } } }
+      - if: { required: [carriesOut] }
+        then:
+          properties:
+            executes: { const: program }
+            touches: { const: effect }
+          required: [touches]
+      # An append node declares its Dataset and nothing that runs (FS-953).
+      - if: { properties: { executes: { const: append } } }
+        then:
+          required: [appendsTo]
+          not:
+            anyOf:
+              - { required: [program] }
+              - { required: [model] }
+              - { required: [tools] }
+              - { required: [task] }
+
+  input:
+    description: >-
+      One thing a node reads: another node's output, a declared Dataset (FS-154), an import
+      from another project (FS-306), or a Model version's weights (FS-546). Exactly one of the
+      four.
+    type: object
+    additionalProperties: false
+    properties:
+      from:
+        description: >-
+          The node whose final answer is read, or, with `output`, one of its named outputs
+          (FS-672). Naming a node the job does not contain is rejected (FS-131).
+        $ref: "#/$defs/name"
+      output:
+        description: >-
+          With `from`: the named output of that node read (FS-672). Naming one the node does not
+          declare is rejected.
+        $ref: "#/$defs/name"
+      dataset:
+        description: A Dataset whose artifacts carry its declared labels (FS-154).
+        $ref: "#/$defs/ref"
+      items:
+        description: >-
+          With `dataset`: which of its items the node is given (FS-691). `current`, the default,
+          gives only the items no other item supersedes; `all` gives every item, superseded ones
+          too, for an audit or a node comparing versions. Decided by the owner, 2026-11-14
+          (OQ-70).
+        enum: [current, all]
+        default: current
+      import:
+        description: >-
+          An import into this project; its record names the exporting project's record and no
+          more (FS-306). Nothing else from another project can be read (FS-304).
+        $ref: "#/$defs/name"
+      model:
+        description: >-
+          A Model whose version, resolved at admission, gives its `weights` artifact as an input
+          (FS-546): how a training node reads its base model, since a unit's network is closed. A
+          version with no weights is rejected at admission (FS-547); reading them is using the
+          Model, for labels (FS-548). Decided by the owner, 2026-11-02 (OQ-53).
+        $ref: "#/$defs/ref"
+      type:
+        description: >-
+          A JSON Schema the input must satisfy. drome checks it against the producer's contract
+          at admission (FS-132).
+        type: object
+    oneOf:
+      - required: [from]
+      - required: [dataset]
+      - required: [import]
+      - required: [model]
+    dependentRequired:
+      output: [from]
+      items: [dataset]
+
+  resources:
+    description: >-
+      Processors, memory, scratch space, GPUs and run time. A unit gets exactly what is declared
+      (FS-335, FS-563); an attempt waits until all of it is free (FS-337), and is stopped at its
+      run-time and memory limits (FS-339, FS-340).
+    type: object
+    additionalProperties: false
+    properties:
+      cpus: { type: number, exclusiveMinimum: 0 }
+      memoryMiB: { type: integer, minimum: 1 }
+      diskMiB:
+        description: >-
+          Scratch space a program node's or a Check's unit may write, as a directory `/work` on
+          the host's disk, removed with the unit (FS-563).
+        type: integer
+        minimum: 1
+      gpus: { type: integer, minimum: 0 }
+      gpuKind:
+        description: >-
+          A kind of GPU a host must offer, as the owner names them. A kind no host offers is
+          rejected at admission, as a count beyond any host's is (FS-336).
+        type: string
+        minLength: 1
+      maxRunSeconds: { type: integer, minimum: 1 }
+      maxWaitSeconds:
+        description: How long an attempt may wait for these before its node blocks (FS-337).
+        type: integer
+        minimum: 1
+
+  outputContract:
+    description: >-
+      What the node emits, checked outside the producer before anything can read it
+      (FS-82 to FS-88).
+    type: object
+    additionalProperties: false
+    required: [strength]
+    properties:
+      schema:
+        description: A JSON Schema the output must satisfy.
+        type: object
+      invariants:
+        description: Cheap properties to check, by name of a Check.
+        type: array
+        items: { $ref: "#/$defs/ref" }
+      checks:
+        description: Executable checks, by name of a Check.
+        type: array
+        items: { $ref: "#/$defs/ref" }
+      strength:
+        description: >-
+          How strong the contract is, declared (ALTERNATIVE-1, "Output contracts"): schema
+          only, with invariants, or with executable checks.
+        enum: [schema, invariants, executable]
+    anyOf:
+      - required: [schema]
+      - required: [invariants]
+      - required: [checks]
+    allOf:
+      # A declared strength must be backed by what the contract holds (FS-345), so that the
+      # coverage a job reports per edge (FS-242) cannot overstate what is checked.
+      - if: { properties: { strength: { const: schema } } }
+        then: { required: [schema] }
+      - if: { properties: { strength: { const: invariants } } }
+        then: { required: [invariants] }
+      - if: { properties: { strength: { const: executable } } }
+        then: { required: [checks] }

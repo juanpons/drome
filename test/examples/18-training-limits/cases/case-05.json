@@ -1,0 +1,30 @@
+{
+ "id": "uc1r3-case-05",
+ "draft": 7,
+ "source": "openwrt_luci-005900.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "On my DSA switch's bridge VLAN settings, what does the 'local' option do for a VLAN, and what is the config syntax for tagged and untagged ports?"
+  }
+ ],
+ "expect": "'local' controls whether the bridge itself (the host/CPU) is a member of that VLAN. Without it, traffic is only forwarded between the ports. Port flags are written in a bridge-vlan section as :t for tagged, :u for untagged and :* for the primary VLAN ID.",
+ "must": [
+  [
+   "bridge-vlan"
+  ],
+  [
+   "local"
+  ],
+  [
+   "lan1:t",
+   "list ports",
+   "ports"
+  ]
+ ],
+ "reference": "In a 'config bridge-vlan' section, set option device 'br-lan', option vlan '10' and option local '1' if the router should take part in that VLAN. List the ports with flags, for example list ports 'lan1:t' and 'lan2:u*'. If local is unset, frames are only forwarded between the ports and not delivered to the router."
+}

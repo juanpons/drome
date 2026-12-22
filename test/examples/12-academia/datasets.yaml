@@ -1,0 +1,21 @@
+# The two Datasets example 12 imports into, both public: Qwen3.5-4B is an open model, and the
+# training pairs are made from the examples' own manifests. A Dataset declaring no labels would
+# give its items the most restrictive labels, which would then reach the trained model and every
+# attempt that uses it (FS-155, FS-548; ARCHITECTURE "A base model enters the store").
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: qwen35-4b-weights, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: manifest-pairs, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted

@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\043.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: regex
+  version: 1
+spec:
+  nodes:
+  - name: regex
+    executes: agent
+    model: devstral2-24b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Write a regular expression that matches dates written as YYYY-MM-DD. Answer
+      with the expression alone.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: regex
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.02
+    deadlineSeconds: 600

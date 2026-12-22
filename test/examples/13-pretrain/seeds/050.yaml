@@ -1,0 +1,40 @@
+# From test\examples\12-academia\pairs\054.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: commit-message-reviewed
+  version: 1
+spec:
+  nodes:
+  - name: draft
+    executes: agent
+    model: ornith10-9b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Write a one-line git commit message for a change that fixes a typo in the
+      README.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: review
+    executes: agent
+    model: gpt-oss-20b-groq
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Your input is a draft answer to this task: Write a one-line git commit
+      message for a change that fixes a typo in the README. Correct and improve it,
+      and answer with the final version alone.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    inputs:
+    - from: draft
+  result: review
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.1
+    deadlineSeconds: 900

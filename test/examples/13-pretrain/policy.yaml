@@ -1,0 +1,31 @@
+# The policy example 13's training jobs run under: the examples' policy, plus the adoption cases of
+# repair-tiny and qwen35-4b-repair, the ten held-out repair Checks of checks.yaml (FS-327 to
+# FS-329), margin 1. A registration of a new version is run beside the current one on them and
+# reaches the owner only if it passes at least one more. Questions wait a day, since a
+# registration waits for the owner.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: examples-repair, version: 1 }
+spec:
+  notify: inbox
+  approvers: [ubuntu]
+  questions: { deadlineSeconds: 86400, onExpiry: fail }
+  adoption:
+    - kind: Model
+      name: repair-tiny
+      margin: 1
+      cases: &cases
+        - { check: repair-case-01 }
+        - { check: repair-case-02 }
+        - { check: repair-case-03 }
+        - { check: repair-case-04 }
+        - { check: repair-case-05 }
+        - { check: repair-case-06 }
+        - { check: repair-case-07 }
+        - { check: repair-case-08 }
+        - { check: repair-case-09 }
+        - { check: repair-case-10 }
+    - kind: Model
+      name: qwen35-4b-repair
+      margin: 1
+      cases: *cases

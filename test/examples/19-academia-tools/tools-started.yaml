@@ -1,0 +1,47 @@
+# academia's three tools as started Tools (area 10.3): drome starts `academia serve` from
+# academia's image in a unit of its own for each call, with what the Tool declares, and speaks MCP
+# to it on its standard input and output. Each Tool lists one call, the server's tool of its own name (area 11.1). None declares
+# `description` nor `parameters`: drome reads them from the server (FS-781).
+#
+# corpus: no GPU; it writes text or repair examples from seeds.
+# pretrain, train: one Arc GPU, and `/state` for the run's checkpoint, keyed by the arguments that
+#   make the run what it is (FS-784), so a second attempt goes on from the first's checkpoint.
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: corpus, version: 1 }
+spec:
+  calls:
+    corpus: { class: reads }
+  server:
+    image: academia:0.8.0
+    command: [academia, serve]
+  resources: { cpus: 2, memoryMiB: 4096, diskMiB: 2048, maxWaitSeconds: 600 }
+  maxRunSeconds: 1800
+---
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: pretrain, version: 1 }
+spec:
+  calls:
+    pretrain: { class: reads }
+  server:
+    image: academia:0.8.0
+    command: [academia, serve]
+    stateMiB: 4096
+    stateKey: [text]
+  resources: { gpus: 1, gpuKind: arc, cpus: 4, memoryMiB: 8192, diskMiB: 8000, maxWaitSeconds: 600 }
+  maxRunSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: train, version: 1 }
+spec:
+  calls:
+    train: { class: reads }
+  server:
+    image: academia:0.8.0
+    command: [academia, serve]
+    stateMiB: 4096
+    stateKey: [model, examples]
+  resources: { gpus: 1, gpuKind: arc, cpus: 4, memoryMiB: 8192, diskMiB: 8000, maxWaitSeconds: 600 }
+  maxRunSeconds: 3600

@@ -1,0 +1,11 @@
+# DeepCoder 14B (14.8B, coding) on Pc's Ollama, about 36 tokens/s at 8k context; its cache is
+# full-size per layer, so it slows sharply past 8k. Answers only while Pc is on.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: deepcoder-14b-pc, version: 1 }
+spec:
+  endpoint: http://192.168.1.67:11434/v1
+  model: deepcoder:latest
+  contextWindow: 8192
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

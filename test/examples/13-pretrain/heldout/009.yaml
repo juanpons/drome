@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\102.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: password-advice
+  version: 1
+spec:
+  nodes:
+  - name: answer
+    executes: agent
+    model: claude-haiku55-anthropic
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Give three short pieces of advice on choosing passwords.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: answer
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.05
+    deadlineSeconds: 600
+  policy: examples

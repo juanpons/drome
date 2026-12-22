@@ -1,0 +1,74 @@
+# Example 12's job: academia trains Qwen3.5-4B (qwen35-4b-academia, the weights of its version 1)
+# on the pairs of manifest-pairs, with LoRA on homelab's Arc GPU, and the trained weights are
+# registered as the Model's next version. drome first runs both versions on the policy's ten
+# held-out manifest Checks, and asks the owner only if the trained one passes more (FS-327).
+#
+# train: two epochs over the 112 pairs, 224 steps. LoRA on the attention projections and the
+#   feed-forward ones too: only 8 of Qwen3.5-4B's 32 layers have q/k/v/o projections, the rest
+#   being linear attention. The other options are academia's defaults (rank 16, lr 2e-4, a
+#   checkpoint every 50 steps, the base's q8_0). Its
+#   scratch files, the unpacked base, the merged model and the GGUF, go under /work, declared
+#   as diskMiB at about three times the weights' size (FS-563).
+# register: an effect node reading train's weights artifact and calling drome_register on it
+#   (FS-325); it hands over drome's answer.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: train-manifest-writer, version: 5 }
+spec:
+  policy: examples-academia
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.1.2
+        command: [academia, train, --epochs, "2", --max-seq-len, "1024",
+                  --targets, "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"]
+      inputs:
+        - { model: qwen35-4b-academia }
+        - { dataset: manifest-pairs }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        # 32 GiB trained but not merge and save: the Arc's memory is the host's, counted here.
+        memoryMiB: 65536
+        diskMiB: 60000
+        maxRunSeconds: 21600
+        maxWaitSeconds: 600
+      checkpoint: academia-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: qwen35-4b-academia }
+      program:
+        image: academia:0.1.2
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            # After the owner answers the registration, drome carries it out and starts a new
+            # attempt, which finds the question and answer as `answered` ("An answer to a question
+            # that blocked a node starts one new attempt"): that attempt hands the answer over
+            # and registers nothing again (version 4 called drome_register a second time).
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                status, got = unit.tool("drome_register", {"reference": given[0]})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: train }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 43200 }

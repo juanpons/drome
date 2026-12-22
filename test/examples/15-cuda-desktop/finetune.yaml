@@ -1,0 +1,31 @@
+# Example 15: academia train tunes cuda15-tiny version 1, the model cuda15-pretrain created, with
+# LoRA at rank 16 on every projection, two epochs over the 300 repair examples, on the GTX 1650,
+# as the spike's desktop-finetune v3. Kept as the job's result, not registered.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: cuda15-finetune, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command: [academia, train, --epochs, "2", --max-seq-len, "2048", --lr, "1e-3",
+                  --targets, "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"]
+      inputs:
+        - { model: "cuda15-tiny@1" }
+        - { dataset: cuda15-examples }
+      resources:
+        gpus: 1
+        gpuKind: gtx1650
+        cpus: 4
+        memoryMiB: 8192
+        diskMiB: 8000
+        maxRunSeconds: 7200
+        maxWaitSeconds: 600
+      checkpoint: train-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+  result: train
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 9000 }

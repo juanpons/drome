@@ -1,0 +1,23 @@
+# Example 7, iteration 1, the refusal: the same job, except that the outside model is given the
+# customer's record to write the template from. The record is private to c-0001, and the policy
+# lets private content reach Qwen3.5-4B on homelab only, so admission refuses the job before any
+# attempt, naming the node `template`, the model gpt54-nano-openai and the label (FS-163). Nothing
+# is sent to OpenAI.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: trust-boundary-refused, version: 1 }
+spec:
+  policy: trust-boundary
+  nodes:
+    - name: template
+      executes: agent
+      model: gpt54-nano-openai
+      inputs:
+        - dataset: customer-c0001
+      task: >-
+        Write a short, polite payment reminder letter in English from "Oliveres Water Services" to
+        the customer whose record you are given.
+      output: { strength: executable, checks: [nonempty] }
+  result: template
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 600 }

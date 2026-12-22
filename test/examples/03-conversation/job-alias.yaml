@@ -1,0 +1,61 @@
+# Example 3, iteration 2 (2026-10-22): the conversation of job.yaml with names given by the job
+# alone, before area 9.1's messages name a poster's Model: each member's instructions give its
+# drome alias (its Model's name) and the other members' aliases, and ask it to sign every post with
+# its alias, the wording that worked in 01-hello/runs/2026-10-22-alias.md. The task also says
+# what iteration 1 found missing: wait to have heard from each other member before answering, up to
+# five posts, and posts arrive by themselves with nothing to read them with. Pc is off:
+# gemma4-e2b-desktop takes gemma4-12b-pc's place. A conversation keeps its messages across jobs
+# (FS-404), so this iteration has its own, examples-chat-2 (conversation-2.yaml).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: chat-name-alias, version: 1 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-chat-2]
+      instructions: >-
+        Your drome alias is gpt-oss-120b-groq. The other two members of the conversation are
+        qwen35-4b-homelab and gemma4-e2b-desktop. Begin every post with your alias and a colon,
+        as "gpt-oss-120b-groq: ...", and call the others by their aliases.
+      task: &task >-
+        You and two other models must agree on one name for a home server that runs local
+        language models. You talk with them only through the tool drome_post: what you post
+        reaches the others, and what they post reaches you by itself in your later requests,
+        naming who posted it; there is no tool to read the conversation. First post one name you
+        propose, with a reason in one sentence. Then post to agree with a name or argue for one,
+        five posts at most in all. Do not give your answer until you have read at least one post
+        from each of the other two members, or have made your fifth post. Then answer with the
+        name the group chose, who proposed it, and who agreed to it, by alias.
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-chat-2]
+      instructions: >-
+        Your drome alias is qwen35-4b-homelab. The other two members of the conversation are
+        gpt-oss-120b-groq and gemma4-e2b-desktop. Begin every post with your alias and a colon,
+        as "qwen35-4b-homelab: ...", and call the others by their aliases.
+      task: *task
+    - name: gemma4-e2b-desktop
+      executes: agent
+      model: gemma4-e2b-desktop
+      agora: [examples-chat-2]
+      instructions: >-
+        Your drome alias is gemma4-e2b-desktop. The other two members of the conversation are
+        gpt-oss-120b-groq and qwen35-4b-homelab. Begin every post with your alias and a colon,
+        as "gemma4-e2b-desktop: ...", and call the others by their aliases.
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: qwen35-4b-homelab }
+        - { from: gemma4-e2b-desktop }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, one from each node named in them. Say in one line whether they agreed, then
+        give each model's name choice in a list under its node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

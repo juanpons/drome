@@ -1,0 +1,40 @@
+# From test\examples\12-academia\pairs\110.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: yaml-fix-reviewed
+  version: 1
+spec:
+  nodes:
+  - name: draft
+    executes: agent
+    model: deepcoder-14b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Explain in two sentences why YAML refuses a list item indented less than
+      its key.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: review
+    executes: agent
+    model: gpt-oss-120b-groq
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Your input is a draft answer to this task: Explain in two sentences why
+      YAML refuses a list item indented less than its key. Correct and improve it,
+      and answer with the final version alone.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    inputs:
+    - from: draft
+  result: review
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.1
+    deadlineSeconds: 1800

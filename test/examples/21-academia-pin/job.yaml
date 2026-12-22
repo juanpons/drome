@@ -1,0 +1,24 @@
+# batch academia-pin's closing run (FS-806 on homelab): one program node trains the tiny model by
+# calling the installed Tool `academia`'s call `train`, which drome starts from the pinned image on
+# homelab's Arc GPU. The node names the Model and the Dataset as the call's artifacts and publishes
+# the weights the call answers.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: pin-close, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.10.0
+        command: [sh, -c, "cd /tmp && printf '%s' '{\"epochs\": 2}' > args.json && drome-call --input model=tiny-pin --input examples=pin-close-pairs --output weights academia.train args.json"]
+      tools: [academia]
+      inputs:
+        - { model: tiny-pin }
+        - { dataset: pin-close-pairs }
+      resources: { maxRunSeconds: 1800, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+  result: train
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 3600 }

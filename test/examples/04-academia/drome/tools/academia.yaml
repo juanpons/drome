@@ -1,0 +1,4 @@
+# What the owner adds to academia's template at install: what each call of the Tool may use.
+# One GPU of the kind `arc`, as drome's host declares it; change `gpuKind` to your GPU's kind.
+resources: { gpus: 1, gpuKind: arc, cpus: 4, memoryMiB: 8192, diskMiB: 8000, maxWaitSeconds: 600 }
+maxRunSeconds: 3600

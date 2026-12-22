@@ -1,0 +1,29 @@
+{
+ "id": "uc1r3-case-06",
+ "draft": 11,
+ "source": "openwrt_luci-003130.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "dnsmasq blocks DNS answers that point to private IPs for my .onion domain (rebind protection). How do I whitelist a top-level domain in the config?"
+  }
+ ],
+ "expect": "Adds a list rebind_domain entry in the dnsmasq section of /etc/config/dhcp, written with slashes such as '/.onion/'.",
+ "must": [
+  [
+   "rebind_domain"
+  ],
+  [
+   "/etc/config/dhcp",
+   "dhcp"
+  ],
+  [
+   "list rebind_domain"
+  ]
+ ],
+ "reference": "In the config dnsmasq section of /etc/config/dhcp add: list rebind_domain '/.onion/'. Then run /etc/init.d/dnsmasq restart. dnsmasq accepts a bare TLD here."
+}

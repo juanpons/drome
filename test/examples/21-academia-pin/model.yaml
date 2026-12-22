@@ -1,0 +1,9 @@
+# batch academia-pin's closing run: the tiny model (test/fixtures/tiny-llama, packed by academia
+# 0.10.0's `academia pack`), its weights item 1 of pin-close-base.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: tiny-pin, version: 1 }
+spec:
+  weights: 6737b7f2c29f576c44de83b3ff054ccae32a695e3f451d890bbf5af56b4296b5
+  contextWindow: 2048
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

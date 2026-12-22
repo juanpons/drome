@@ -1,0 +1,11 @@
+# Gemma 4 12B on Pc's Ollama (RX 6700 XT, Vulkan), about 39 tokens/s. Pc's Ollama runs from the
+# tray app, so this Model answers only while Pc is on and its owner logged in.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: gemma4-12b-pc, version: 1 }
+spec:
+  endpoint: http://192.168.1.67:11434/v1
+  model: gemma4:12b
+  contextWindow: 32768
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

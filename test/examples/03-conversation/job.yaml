@@ -1,0 +1,44 @@
+# Example 3, iteration 1: three models on three hosts choose a name together through the
+# conversation examples-chat (area 9.1). Each member is offered drome_post (FS-402); what the
+# others post reaches its next request (FS-403), so a member hears the others only between its own
+# tool calls. A fourth node, no member, reports from the members' answers what they agreed.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: chat-name, version: 1 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-chat]
+      task: &task >-
+        You and two other models must agree on one name for a home server that runs local
+        language models. You talk with them only through the tool drome_post: what you post
+        reaches the others, and what they post reaches you in your later requests, naming who
+        posted it. First post one name you propose, with a reason in one sentence. Then read what
+        the others have posted and post again to agree with a name or argue for one, three posts
+        at most in all. When the others' messages show that the group agrees, or after your third
+        post, answer with the name the group chose and one sentence on how it was chosen.
+    - name: gemma4-12b-pc
+      executes: agent
+      model: gemma4-12b-pc
+      agora: [examples-chat]
+      task: *task
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-chat]
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: gemma4-12b-pc }
+        - { from: qwen35-4b-homelab }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, one from each node named in them. Say in one line whether they agreed, then
+        give each model's name choice in a list under its node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

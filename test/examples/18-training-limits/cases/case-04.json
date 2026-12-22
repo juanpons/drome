@@ -1,0 +1,30 @@
+{
+ "id": "uc1r3-case-04",
+ "draft": 6,
+ "source": "openwrt_luci-005632.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "I set my 5GHz radio to 80MHz width, but the channel list only shows 36, 40, 44... and not the 80MHz channel numbers like 42. Which channel do I pick, and how do I set the width?"
+  }
+ ],
+ "expect": "Explains that the channel option is the 20MHz primary channel and the center frequency is chosen automatically. The width is set with htmode, for example VHT80.",
+ "must": [
+  [
+   "htmode"
+  ],
+  [
+   "VHT80",
+   "HE80"
+  ],
+  [
+   "option channel",
+   "channel"
+  ]
+ ],
+ "reference": "Set the primary channel, for example option channel '36', together with option htmode 'VHT80' (or HE80) in /etc/config/wireless. Hostapd works out the center channel itself (channel 36 with 80MHz gives center channel 42)."
+}

@@ -1,0 +1,14 @@
+apiVersion: drome/v0
+kind: Schedule
+metadata: { name: home-server-tips, version: 1 }
+spec:
+  trigger: { cron: "*/10 * * * *", timeZone: Europe/Lisbon }
+  budget: { perPeriodUsd: 0.06, periodSeconds: 3600 }
+  job:
+    nodes:
+      - name: tip
+        executes: agent
+        model: gemma4-12b-pc
+        task: Give one practical tip for keeping a home server healthy, in one sentence.
+    result: tip
+    budget: { costCapUsd: 0.01, deadlineSeconds: 600 }

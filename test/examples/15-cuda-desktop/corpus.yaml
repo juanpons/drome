@@ -1,0 +1,64 @@
+# Example 15's first training job: both corpora from the seeds, on the CPU, as the spike's
+# desktop-corpora: 20,000 manifests (seed 13) and 300 repair examples (seed 14).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: cuda15-corpora, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: corpus-text
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command: [academia, corpus, --kind, text, --manifests, "20000", --seed, "13"]
+      inputs:
+        - { dataset: cuda15-seeds }
+      resources: { cpus: 2, memoryMiB: 4096, diskMiB: 2048, maxRunSeconds: 3600, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: append-text
+      executes: program
+      touches: effect
+      appendsTo: cuda15-text
+      program: { image: academia:0.4.0-cuda, command: [academia, append] }
+      inputs:
+        - { from: corpus-text }
+      output: { strength: executable, checks: [nonempty] }
+    - name: corpus-repair
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command: [academia, corpus, --kind, repair, --examples, "300", --seed, "14"]
+      inputs:
+        - { dataset: cuda15-seeds }
+      resources: { cpus: 2, memoryMiB: 4096, diskMiB: 2048, maxRunSeconds: 3600, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: append-repair
+      executes: program
+      touches: effect
+      appendsTo: cuda15-examples
+      program: { image: academia:0.4.0-cuda, command: [academia, append] }
+      inputs:
+        - { from: corpus-repair }
+      output: { strength: executable, checks: [nonempty] }
+    - name: done
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            given = {i.get("from"): i["digest"] for i in unit.attempt().get("inputs") or []}
+            with open("/tmp/done.json", "w") as f:
+                json.dump({"done": given}, f)
+            unit.output("/tmp/done.json")
+      inputs:
+        - { from: append-text }
+        - { from: append-repair }
+      output: { strength: executable, checks: [nonempty] }
+  result: done
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 7200 }

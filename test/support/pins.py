@@ -1,0 +1,416 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Area 12.3's support: academia taken by its pin (BEHAVIOUR-SPECS.md, 12.3; FS-957 to FS-960).
+
+- **"The pin"** is `tools/academia.pin`, read as support/academia_pin.py reads it; "the academia
+  image the suite runs" is what support/academia.py finds for every scenario that runs academia,
+  in containerd's namespace `drome`.
+- **"A pin naming the archive of small-image"** is a copy of the pin, in the scenario's folder,
+  whose `archive` is the address of test/fixtures/small-image.tar (test/fixtures/small_image.py)
+  served over HTTP on 127.0.0.1, at a port the system chose, by a server of the scenario's own
+  that counts the requests for it; its `archive_sha256` and the digest of its `image`,
+  `small-image:1@<digest>`, are the fixture's. "Its archive_sha256 changed" is the SHA-256 of other
+  bytes; "the digest of its image changed" another digest of the same form.
+- **"The suite takes academia from it into an empty namespace"** runs what run_parallel.py runs
+  before any worker, `python test/support/academia_pin.py`, with DROME_ACADEMIA_PIN naming the copy
+  and DROME_ACADEMIA_NAMESPACE a containerd namespace of the scenario's own, no
+  DROME_ACADEMIA_IMAGE, and a test cache of the scenario's own (XDG_CACHE_HOME), so that its lock
+  and its download are the scenario's. "It stops" is that run exiting other than 0; what it names
+  is what it wrote. The namespace's images are removed, and the namespace with them, when the
+  scenario ends.
+- **"A pull request of drome-coder from the branch B, changing F"** is a repository of the
+  scenario's own: a first commit holding `tools/academia.pin` and
+  `tools/python/specs/check_lock.py` as they are, and a second, on the branch B, changing each of
+  F. "The lock checks it" runs this repository's tools/python/specs/check_lock.py there, as CI's
+  lock job does: the two commits as its arguments, PR_AUTHOR `drome-coder` and PR_HEAD_REF B.
+  "It passes" is its exit 0; "it fails, naming …" is another status, its output naming each.
+- **"drome's repository is read"**: its files are `git ls-files` where the tree has a `.git`, else
+  every file under it but `.git`, `.venv`, `reports`, `__pycache__` and `target` folders. A file
+  "names" a path when its text holds it. The folders left out of the search are the scenario's
+  own (FS-960, from specs-academia-pin-v2, leaves `test/features/` out beside `test/examples/` and
+  `test/use-cases/`, since area 12.3's feature file names the two paths it looks for). "Every module code/vm/ imports" is every `import` and `from`
+  of the Python files under `code/vm/`, and every module they load by its path with importlib
+  (`spec_from_file_location`), whose path is worked out where it is built from the file's own
+  folder and names; one whose path cannot be worked out is not shown to be of `code/vm/`.
+"""
+import ast
+import hashlib
+import http.server
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import uuid
+from pathlib import Path
+
+from support import academia_pin as pin
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "test" / "fixtures"
+SMALL = "small-image"
+TAKE_WAIT = 300
+LOCK = ROOT / "tools" / "python" / "specs" / "check_lock.py"
+CODER = "drome-coder"
+SKIP_DIRS = {".git", ".venv", "reports", "__pycache__", "target", "node_modules"}
+
+
+def state(w):
+    return w.proj.setdefault("pins", {})
+
+
+# --- the pin
+
+
+def read_pin():
+    """(the pin's (key, value) lines in order, as {key: value})."""
+    try:
+        got = pin.lines(pin.PIN)
+    except pin.Stop as e:
+        raise AssertionError(str(e)) from None
+    return got, dict(got)
+
+
+# --- small-image, served
+
+
+class Served:
+    """test/fixtures/small-image.tar over HTTP on 127.0.0.1, at a port the system chose; counts the
+    GETs of it. Stopped with the scenario (World.watchers)."""
+
+    def __init__(self, path):
+        data = Path(path).read_bytes()
+        served = self
+        self.gets = 0
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):  # noqa: N802
+                if self.path != "/" + Path(path).name:
+                    self.send_error(404)
+                    return
+                served.gets += 1
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/{Path(path).name}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def __exit__(self, *exc):
+        self.stop()
+
+
+def small_facts():
+    sys.path.insert(0, str(FIXTURES))
+    import small_image
+    try:
+        return small_image.facts()
+    finally:
+        sys.path.remove(str(FIXTURES))
+
+
+def namespace(w):
+    s = state(w)
+    if "namespace" not in s:
+        s["namespace"] = f"drome-test-pin-{uuid.uuid4().hex[:12]}"
+        w.watchers.append(NamespaceGone(s["namespace"]))
+    return s["namespace"]
+
+
+class NamespaceGone:
+    """Removes a scenario's namespace, and its images, when the scenario ends."""
+
+    def __init__(self, ns):
+        self.ns = ns
+
+    def stop(self):
+        if shutil.which("ctr") is None:
+            return
+        r = subprocess.run(["ctr", "-n", self.ns, "images", "ls", "-q"], capture_output=True, text=True,
+                           timeout=60)
+        for ref in r.stdout.split():
+            subprocess.run(["ctr", "-n", self.ns, "images", "rm", "--sync", ref], capture_output=True, timeout=120)
+        subprocess.run(["ctr", "namespaces", "rm", self.ns], capture_output=True, timeout=60)
+
+    def __exit__(self, *exc):
+        self.stop()
+
+
+def pin_copy(w, change=None):
+    """A copy of the pin naming small-image's archive, served; with `change` "archive_sha256" or
+    "image" made to differ. Its path."""
+    facts = small_facts()
+    s = state(w)
+    if "served" not in s:
+        s["served"] = Served(FIXTURES / f"{SMALL}.tar")
+        w.watchers.append(s["served"])
+    pairs, _ = read_pin()
+    want = {"archive": s["served"].url, "archive_sha256": facts["sha256"],
+            "image": f"{facts['name']}@{facts['digest']}"}
+    if change == "archive_sha256":
+        want["archive_sha256"] = hashlib.sha256(b"not small-image " + uuid.uuid4().bytes).hexdigest()
+    elif change == "image":
+        want["image"] = f"{facts['name']}@sha256:{hashlib.sha256(uuid.uuid4().bytes).hexdigest()}"
+    elif change is not None:
+        raise AssertionError(f"the step changes archive_sha256 or image, not {change}")
+    lines = ["# A copy of tools/academia.pin naming small-image (area 12.3)."]
+    lines += [f"{k}={want.get(k, v)}" for k, v in pairs]
+    path = w.tmp / f"academia-{uuid.uuid4().hex[:8]}.pin"
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    s["pin"] = {"path": path, "values": want, "true": {"archive_sha256": facts["sha256"],
+                                                        "digest": facts["digest"]},
+                "name": facts["name"], "digest": want["image"].split("@", 1)[1]}
+    return path
+
+
+def the_pin(w):
+    got = state(w).get("pin")
+    if not got:
+        raise AssertionError("the scenario made no pin before this step")
+    return got
+
+
+def take(w):
+    """What run_parallel.py runs before any worker, on the scenario's pin and namespace:
+    {"status", "out", "err", "gets"}, `gets` the requests for the archive during the run."""
+    p = the_pin(w)
+    ns = namespace(w)
+    env = dict(os.environ, **{pin.PIN_ENV: str(p["path"]), pin.NAMESPACE_ENV: ns,
+                              "XDG_CACHE_HOME": str(w.tmp / "cache")})
+    env.pop(pin.IMAGE_ENV, None)
+    served = state(w)["served"]
+    before = served.gets
+    try:
+        r = subprocess.run([sys.executable, str(ROOT / "test" / "support" / "academia_pin.py")],
+                           capture_output=True, text=True, timeout=TAKE_WAIT, env=env, cwd=str(ROOT))
+    except subprocess.TimeoutExpired:
+        raise AssertionError(f"taking academia from {p['path']} did not end within {TAKE_WAIT} s") from None
+    got = {"status": r.returncode, "out": r.stdout, "err": r.stderr, "gets": served.gets - before}
+    state(w).setdefault("takes", []).append(got)
+    return got
+
+
+def last_take(w):
+    got = state(w).get("takes")
+    if not got:
+        raise AssertionError("the scenario took academia from no pin before this step")
+    return got[-1]
+
+
+def said(got):
+    return f"it exited {got['status']} and wrote {(got['out'] + got['err']).strip()[-800:]!r}"
+
+
+def held(w, name):
+    """[(ref, digest)] of the images called `name` in the scenario's namespace."""
+    if shutil.which("ctr") is None:
+        raise AssertionError("there is no ctr on this host to read the namespace with")
+    try:
+        return pin.found(name, pin.images(namespace(w)))
+    except pin.Stop as e:
+        raise AssertionError(str(e)) from None
+
+
+def holds_problems(w):
+    """What is wrong with the namespace holding the pin's image with the pin's digest."""
+    p = the_pin(w)
+    got = held(w, p["name"])
+    if not got:
+        return [f"the namespace {namespace(w)} holds no image {p['name']}"]
+    return [f"it holds {ref} with the digest {d}, not the pin's, {p['digest']}" for ref, d in got if d != p["digest"]]
+
+
+# --- the lock
+
+
+def git(repo, *args):
+    r = subprocess.run(["git", "-c", "user.name=drome-tests", "-c", "user.email=tests@drome.invalid",
+                        "-c", "commit.gpgsign=false", "-c", "init.defaultBranch=main", *args],
+                       cwd=str(repo), capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        raise AssertionError(f"git {' '.join(args)}: {(r.stderr or r.stdout).strip()[-400:]}")
+    return r.stdout.strip()
+
+
+def pull_request(w, branch, files):
+    """The scenario's repository: a base commit, and `branch` changing each of `files`. Its
+    (repository, base, head)."""
+    repo = w.tmp / f"lock-{uuid.uuid4().hex[:8]}"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    for rel in ("tools/academia.pin", "tools/python/specs/check_lock.py"):
+        dest = repo / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes((ROOT / rel).read_bytes())
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    base = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", "-b", branch)
+    for rel in files:
+        dest = repo / rel
+        if not dest.is_file():
+            raise AssertionError(f"the scenario's repository holds no {rel} to change")
+        dest.write_bytes(dest.read_bytes() + b"# changed by the scenario\n")
+    git(repo, "commit", "-q", "-am", f"change {', '.join(files)}")
+    head = git(repo, "rev-parse", "HEAD")
+    state(w)["pr"] = {"repo": repo, "base": base, "head": head, "branch": branch, "files": list(files)}
+    return repo, base, head
+
+
+def lock_checks(w):
+    pr = state(w).get("pr")
+    if not pr:
+        raise AssertionError("the scenario made no pull request before this step")
+    env = dict(os.environ, PR_AUTHOR=CODER, PR_HEAD_REF=pr["branch"])
+    r = subprocess.run([sys.executable, str(LOCK), pr["base"], pr["head"]], cwd=str(pr["repo"]),
+                       capture_output=True, text=True, timeout=120, env=env)
+    got = {"status": r.returncode, "out": r.stdout, "err": r.stderr}
+    state(w)["lock"] = got
+    return got
+
+
+def lock_result(w):
+    got = state(w).get("lock")
+    if got is None:
+        raise AssertionError("the lock checked no pull request before this step")
+    return got
+
+
+# --- drome's repository
+
+
+def repository_files(root=ROOT):
+    """Every file of the repository, as paths relative to `root` with forward slashes."""
+    if (root / ".git").exists():
+        r = subprocess.run(["git", "ls-files", "-z"], cwd=str(root), capture_output=True, timeout=120)
+        if r.returncode == 0:
+            return sorted(p for p in r.stdout.decode("utf-8", "replace").split("\0")
+                          if p and (root / p).is_file())
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for f in filenames:
+            out.append((Path(dirpath) / f).relative_to(root).as_posix())
+    return sorted(out)
+
+
+def naming(files, roots, but, paths, root=ROOT):
+    """{file: [the paths it names]} of the files under `roots`, but those under `but`, whose text
+    names any of `paths`."""
+    out = {}
+    for rel in files:
+        if not rel.startswith(tuple(roots)) or rel.startswith(tuple(but)):
+            continue
+        try:
+            text = (root / rel).read_bytes().decode("utf-8", "replace")
+        except OSError:
+            continue
+        hits = [p for p in paths if p in text]
+        if hits:
+            out[rel] = hits
+    return out
+
+
+STDLIB = set(getattr(sys, "stdlib_module_names", ())) | {"__future__"}
+
+
+class _Where:
+    """Works out a path expression built from the file's own folder, Path(__file__), `.parent`,
+    `.resolve()` and `/` with string constants; None where it cannot."""
+
+    def __init__(self, path, tree):
+        self.path = path
+        self.names = {}
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+                got = self.value(node.value)
+                if got is not None:
+                    self.names[node.targets[0].id] = got
+
+    def value(self, node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        if isinstance(node, ast.Name):
+            if node.id == "__file__":
+                return self.path
+            return self.names.get(node.id)
+        if isinstance(node, ast.Call):
+            f = node.func
+            if isinstance(f, ast.Name) and f.id == "Path" and len(node.args) == 1:
+                got = self.value(node.args[0])
+                return Path(got) if got is not None else None
+            if isinstance(f, ast.Attribute) and f.attr in ("resolve", "absolute") and not node.args:
+                return self.value(f.value)
+            return None
+        if isinstance(node, ast.Attribute) and node.attr == "parent":
+            got = self.value(node.value)
+            return Path(got).parent if got is not None else None
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            a, b = self.value(node.left), self.value(node.right)
+            return Path(a) / b if a is not None and isinstance(b, str) else None
+        return None
+
+
+def foreign_imports(folder):
+    """[(file, what it imports)] of the Python files under `folder` (absolute), each import that is
+    of neither `folder` nor Python's standard library."""
+    folder = Path(folder).resolve()
+    local = {p.stem for p in folder.rglob("*.py")} | {p.name for p in folder.iterdir() if p.is_dir()}
+    out = []
+    for f in sorted(folder.rglob("*.py")):
+        rel = f.relative_to(folder.parents[1]).as_posix() if len(folder.parents) > 1 else f.name
+        tree = ast.parse(f.read_text(encoding="utf-8"))
+        where = _Where(f.resolve(), tree)
+        for node in ast.walk(tree):
+            mods = []
+            if isinstance(node, ast.Import):
+                mods = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
+                mods = [node.module]
+            for m in mods:
+                top = m.split(".")[0]
+                if top not in STDLIB and top not in local:
+                    out.append((rel, m))
+            if isinstance(node, ast.Call):
+                fn = node.func
+                name = fn.attr if isinstance(fn, ast.Attribute) else fn.id if isinstance(fn, ast.Name) else ""
+                if name == "spec_from_file_location":
+                    arg = node.args[1] if len(node.args) > 1 else next(
+                        (k.value for k in node.keywords if k.arg == "location"), None)
+                    target = where.value(arg) if arg is not None else None
+                    if target is None:
+                        out.append((rel, f"a module loaded by its path at line {node.lineno}, which is not "
+                                         "shown to be of the folder"))
+                    else:
+                        t = Path(os.path.normpath(str(target)))
+                        if folder not in t.parents:
+                            out.append((rel, f"{t.as_posix()}, loaded by its path"))
+                elif name in ("import_module", "__import__", "run_path", "SourceFileLoader") and node.args:
+                    arg = node.args[0]
+                    v = arg.value if isinstance(arg, ast.Constant) and isinstance(arg.value, str) else None
+                    if v is None or (v.split(".")[0] not in STDLIB | local):
+                        out.append((rel, f"{v or 'a module'} loaded with {name} at line {node.lineno}"))
+    return out
+
+
+def repository_read(w):
+    files = repository_files()
+    state(w)["repository"] = files
+    return files
+
+
+def files_read(w):
+    got = state(w).get("repository")
+    if got is None:
+        raise AssertionError("drome's repository was not read before this step")
+    return got

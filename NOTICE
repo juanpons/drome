@@ -1,0 +1,10 @@
+drome
+Copyright 2026 the drome authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository carries third-party material:
+
+- code/crates/containerd-api/proto/ holds protocol definitions copied from containerd
+  (https://github.com/containerd/containerd), Copyright The containerd Authors, licensed under
+  the Apache License, Version 2.0. Each file keeps its original header.

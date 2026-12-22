@@ -1,0 +1,307 @@
+# Example 13's text corpus again, as ten items: academia corpus writes 20,000 manifests at each of
+# seeds 13 to 22 from the seed manifests, and one academia append adds all ten to repair-text-shards
+# (FS-578: each input one item, in one append). Made after pretrain-repair-tiny v1's first attempt
+# was killed at its 16 GiB limit within a minute: academia pretrain trains its tokenizer on, and
+# encodes, each item whole, so its memory grows with the largest item, and repair-corpora's single
+# 174 MB item needed more than 16 GiB (finding F37, runs/2026-11-04-first.md).
+apiVersion: drome/v0
+kind: Dataset
+metadata:
+  name: repair-text-shards
+  version: 1
+spec:
+  labels:
+    confidentiality:
+      level: public
+    use: []
+    integrity: trusted
+---
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: repair-text-shards
+  version: 1
+spec:
+  policy: examples
+  nodes:
+  - name: text-01
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '13'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-02
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '14'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-03
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '15'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-04
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '16'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-05
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '17'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-06
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '18'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-07
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '19'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-08
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '20'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-09
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '21'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: text-10
+    executes: program
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - corpus
+      - --kind
+      - text
+      - --manifests
+      - '20000'
+      - --seed
+      - '22'
+    inputs:
+    - dataset: repair-seeds
+    resources:
+      cpus: 1
+      memoryMiB: 2048
+      diskMiB: 1024
+      maxRunSeconds: 3600
+      maxWaitSeconds: 3600
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: append
+    executes: program
+    touches: effect
+    appendsTo: repair-text-shards
+    program:
+      image: academia:0.2.0
+      command:
+      - academia
+      - append
+    inputs:
+    - from: text-01
+    - from: text-02
+    - from: text-03
+    - from: text-04
+    - from: text-05
+    - from: text-06
+    - from: text-07
+    - from: text-08
+    - from: text-09
+    - from: text-10
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: append
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.01
+    deadlineSeconds: 14400

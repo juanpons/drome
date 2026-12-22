@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(C:/Windows/System32/OpenSSH/ssh.exe drome-ci-tester:*)"
+    ],
+    "deny": [
+      "Edit(code/**)",
+      "Edit(specs/**)",
+      "Edit(tools/**)",
+      "Edit(.gitea/**)",
+      "Edit(.claude/**)"
+    ]
+  }
+}

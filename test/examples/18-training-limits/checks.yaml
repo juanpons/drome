@@ -1,0 +1,48 @@
+# Example 18's Checks: UC1 run 3's held-out cases answered by the weights judged, on the Arc and on the CPU.
+# The judge passes any answer: the run shows where the answers are computed and how long they take.
+---
+# On the GPU: the Check asks for one in its resources and nowhere else (FS-734).
+apiVersion: drome/v0
+kind: Check
+metadata: { name: ex18-cases-arc, version: 1 }
+spec:
+  cases: uc1r3-cases
+  runs:
+    image: academia:0.7.0
+    command:
+      - sh
+      - -c
+      - |
+        cat > /work/judge <<'EOF'
+        #!/opt/academia/venv/bin/python3
+        import sys
+        answer = sys.stdin.read()
+        print("answer bytes:", len(answer), file=sys.stderr)
+        sys.exit(0 if answer.strip() else 2)
+        EOF
+        chmod +x /work/judge
+        exec academia check --cases --judge /work/judge
+  resources: { gpus: 1, gpuKind: arc, cpus: 4, memoryMiB: 24000, diskMiB: 60000, maxRunSeconds: 1800, maxWaitSeconds: 7200 }
+---
+# On the CPU, with the 16 processors it declares (FS-736).
+apiVersion: drome/v0
+kind: Check
+metadata: { name: ex18-cases-cpu, version: 1 }
+spec:
+  cases: uc1r3-cases
+  runs:
+    image: academia:0.7.0
+    command:
+      - sh
+      - -c
+      - |
+        cat > /work/judge <<'EOF'
+        #!/opt/academia/venv/bin/python3
+        import sys
+        answer = sys.stdin.read()
+        print("answer bytes:", len(answer), file=sys.stderr)
+        sys.exit(0 if answer.strip() else 2)
+        EOF
+        chmod +x /work/judge
+        exec academia check --cases --judge /work/judge
+  resources: { cpus: 16, memoryMiB: 12000, diskMiB: 60000, maxRunSeconds: 1800, maxWaitSeconds: 7200 }

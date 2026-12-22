@@ -1,0 +1,18 @@
+# Keep the OKF bundle byte-identical across platforms
+*.md text eol=lf
+*.mdx text eol=lf
+*.txt text eol=lf
+*.tex text eol=lf
+*.py text eol=lf
+*.pdf binary
+# Feature files are byte-for-byte copies of the specs' Gherkin (regen_features.py --check)
+*.feature text eol=lf
+# Verbatim copies of upstream repository files, which are LF there
+*.json text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+lean-toolchain text eol=lf
+# Pages stored as served: never convert line endings, or a clone stops being byte-identical
+*.html -text
+# The one upstream doc stored with CRLF; converting it would break the byte-for-byte copy
+raw/langchain/docs/src/oss/langchain/philosophy.mdx -text

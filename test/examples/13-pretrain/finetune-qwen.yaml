@@ -1,0 +1,65 @@
+# Example 13's fourth job: academia train fine-tunes the base Qwen3.5-4B (qwen35-4b-repair version
+# 1, example 12's base weights) on the same repair examples, and proposes the result as version 2.
+# drome first runs both versions on the ten held-out repair Checks (FS-327): the trained version's
+# results are the comparison repair-tiny is measured against. Not qwen35-4b-academia v2, which has
+# already learnt manifests (ARCHITECTURE, "For the example run").
+#
+# train: one epoch over the 1,000 repair examples, LoRA on the attention and feed-forward
+#   projections as in example 12; 64 GiB, so llama-qwen and llama-devstral are stopped for it.
+#   It waits for the Arc while pretrain-repair-tiny holds it (maxWaitSeconds).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: finetune-repair-qwen, version: 1 }
+spec:
+  policy: examples-repair
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, train, --epochs, "1", --max-seq-len, "2048",
+                  --targets, "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"]
+      inputs:
+        - { model: qwen35-4b-repair }
+        - { dataset: repair-examples }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        memoryMiB: 65536
+        diskMiB: 60000
+        maxRunSeconds: 21600
+        maxWaitSeconds: 43200
+      checkpoint: train-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: qwen35-4b-repair }
+      program:
+        image: academia:0.2.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                status, got = unit.tool("drome_register", {"reference": given[0]})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: train }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

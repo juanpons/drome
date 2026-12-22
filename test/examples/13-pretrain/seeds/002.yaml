@@ -1,0 +1,75 @@
+# From test\examples\12-academia\train.yaml#0
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: train-manifest-writer
+  version: 5
+spec:
+  policy: examples-academia
+  nodes:
+  - name: train
+    executes: program
+    program:
+      image: academia:0.1.2
+      command:
+      - academia
+      - train
+      - --epochs
+      - '2'
+      - --max-seq-len
+      - '1024'
+      - --targets
+      - q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj
+    inputs:
+    - model: qwen35-4b-academia
+    - dataset: manifest-pairs
+    resources:
+      gpus: 1
+      gpuKind: arc
+      cpus: 8
+      memoryMiB: 65536
+      diskMiB: 60000
+      maxRunSeconds: 21600
+      maxWaitSeconds: 600
+    checkpoint: academia-checkpoint.tar
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: register
+    executes: program
+    touches: effect
+    registers:
+      kind: Model
+      name: qwen35-4b-academia
+    program:
+      image: academia:0.1.2
+      command:
+      - /opt/academia/venv/bin/python
+      - -c
+      - "import json, sys\nsys.path.insert(0, \"/opt/academia/src\")\nfrom academia\
+        \ import unit\nattempt = unit.attempt()\ngiven = [i[\"digest\"] for i in attempt.get(\"\
+        inputs\") or []]\nif len(given) != 1:\n    unit.fail(\"capability\", f\"expected\
+        \ one weights artifact, got {given}\")\n# After the owner answers the registration,\
+        \ drome carries it out and starts a new\n# attempt, which finds the question\
+        \ and answer as `answered` (\"An answer to a question\n# that blocked a node\
+        \ starts one new attempt\"): that attempt hands the answer over\n# and registers\
+        \ nothing again (version 4 called drome_register a second time).\nif attempt.get(\"\
+        answered\"):\n    status, got = 200, {\"answered\": attempt[\"answered\"]}\n\
+        else:\n    status, got = unit.tool(\"drome_register\", {\"reference\": given[0]})\n\
+        print(status, json.dumps(got), flush=True)\nwith open(\"/tmp/registered.json\"\
+        , \"w\") as f:\n    json.dump({\"registered\": given[0], \"status\": status,\
+        \ \"drome\": got}, f)\nunit.output(\"/tmp/registered.json\")\n"
+    inputs:
+    - from: train
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: register
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.01
+    deadlineSeconds: 43200

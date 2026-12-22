@@ -1,0 +1,30 @@
+# Example 15: academia pretrain creates a tiny model on the GTX 1650 from the text corpus alone,
+# its default shape, 5M tokens in windows of 2,048, 2 a step, as the spike's desktop-pretrain v4.
+# On Turing, academia computes in float32 and records it (FS-609).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: cuda15-pretrain, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: pretrain
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command: [academia, pretrain, --tokens, "5000000", --seq-len, "2048", --batch, "2",
+                  --seed, "13", --checkpoint-every, "500"]
+      inputs:
+        - { dataset: cuda15-text }
+      resources:
+        gpus: 1
+        gpuKind: gtx1650
+        cpus: 4
+        memoryMiB: 8192
+        diskMiB: 8000
+        maxRunSeconds: 14400
+        maxWaitSeconds: 600
+      checkpoint: pretrain-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+  result: pretrain
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 18000 }

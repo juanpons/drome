@@ -1,0 +1,41 @@
+# Tutorial 1's Check: runs the 17 cases of tests.py (this folder) on a node's output, in a
+# container from python:3.13-slim. The command's script is tests.py's text: keep the two the same.
+# Shorter than the Check the October runs used (no 20-second guard). Tested by hand on 2026-12-07, not yet
+# run in drome. The image must be in containerd's namespace `drome` on drome's host.
+apiVersion: drome/v0
+kind: Check
+metadata: { name: duration-tests, version: 1 }
+spec:
+  runs:
+    image: docker.io/library/python:3.13-slim
+    command:
+      - python3
+      - -c
+      - |
+        import re
+        import sys
+
+        CASES = [("45s", 45), ("1h30m", 5400), ("2d", 172800), ("1d2h3m4s", 93784),
+                 ("0s", 0), ("90m", 5400), ("007s", 7)]
+        REFUSED = ["", "1x", "30m1h", "1h1h", "h", "-1s", "1.5h", " 1h", "1H", "1h 30m"]
+
+        answer = open("/run/drome/output").read()
+        block = re.search(r"```\w*\n(.*?)```", answer, re.S)
+        space = {}
+        exec(block.group(1) if block else answer, space)
+        parse_duration = space["parse_duration"]
+
+        def run(text):
+            try:
+                return parse_duration(text)
+            except ValueError:
+                return ValueError
+
+        failed = 0
+        for text, want in CASES + [(text, ValueError) for text in REFUSED]:
+            got = run(text)
+            ok = got == want and type(got) is type(want)
+            failed += not ok
+            print("pass" if ok else "FAIL", repr(text), "expected", want, "got", got)
+        print(17 - failed, "of 17 passed")
+        sys.exit(1 if failed else 0)

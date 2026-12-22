@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\074.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: python-fizzbuzz
+  version: 1
+spec:
+  nodes:
+  - name: answer
+    executes: agent
+    model: ornith10-9b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Write FizzBuzz for 1 to 100 in Python. Answer with the code alone, in one
+      fenced block.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: answer
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.25
+    deadlineSeconds: 600

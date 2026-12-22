@@ -1,0 +1,69 @@
+# Example 15, first two jobs: area 7.7 on the desktop's GTX 1650 under WSL. The GPU `gtx1650`
+# declares the backend `cuda` and the library folder /usr/lib/wsl (host-resources.json).
+#
+# cuda-probe runs academia's CUDA image on it: drome first runs the image's own probe in a unit
+# given the GPU (FS-586), which reports the driver's version and the compute capability (FS-605);
+# the node then prints what PyTorch sees. xpu-on-cuda runs academia's XPU image on the same GPU,
+# whose label names the backend `xpu`: drome rejects it at admission, `gpu-backend-mismatch`,
+# before any probe (FS-604).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: cuda-probe, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: sees
+      executes: program
+      program:
+        image: academia:0.4.0-cuda
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            import torch
+            from academia import unit
+            ok = torch.cuda.is_available()
+            seen = {"cuda": ok, "torch": torch.__version__,
+                    "name": torch.cuda.get_device_name(0) if ok else None,
+                    "capability": ".".join(map(str, torch.cuda.get_device_capability(0))) if ok else None,
+                    "bf16Native": torch.cuda.is_bf16_supported(including_emulation=False) if ok else None}
+            print(json.dumps(seen), flush=True)
+            with open("/tmp/seen.json", "w") as f:
+                json.dump(seen, f)
+            unit.output("/tmp/seen.json")
+      resources:
+        gpus: 1
+        gpuKind: gtx1650
+        cpus: 2
+        memoryMiB: 4096
+        maxRunSeconds: 600
+        maxWaitSeconds: 600
+      output: { strength: executable, checks: [nonempty] }
+  result: sees
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }
+---
+apiVersion: drome/v0
+kind: Job
+metadata: { name: xpu-on-cuda, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: sees
+      executes: program
+      program:
+        image: academia:0.4.0
+        command: [academia, probe]
+      resources:
+        gpus: 1
+        gpuKind: gtx1650
+        cpus: 2
+        memoryMiB: 4096
+        maxRunSeconds: 600
+        maxWaitSeconds: 600
+      output: { strength: executable, checks: [nonempty] }
+  result: sees
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

@@ -1,0 +1,11 @@
+# Iteration 6's conversation: as examples-chat, new so that its members receive no earlier
+# iteration's messages (FS-404).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-chat-6, version: 1 }
+spec:
+  description: Example 3, iteration 6, models choosing a name until every member agrees.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

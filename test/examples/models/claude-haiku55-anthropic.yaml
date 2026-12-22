@@ -1,0 +1,16 @@
+# Anthropic's Claude Haiku 5.5, outside, key in the Secret `anthropic`, through Anthropic's
+# OpenAI-compatible chat endpoint (example 06, 2026-10-26). `endpoint_models` on it answers 400:
+# Anthropic's /models takes its own headers, not a Bearer token; the chat endpoint takes it. Price
+# as OpenRouter lists Anthropic's, the owner's to correct. Approved 2026-10-26 (digest
+# sha256:08b2850a…); hello job j5d9605a07ad8 accepted, 1.8 s.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: claude-haiku55-anthropic, version: 1 }
+spec:
+  endpoint: https://api.anthropic.com/v1
+  model: claude-haiku-5-5
+  credential: anthropic
+  outside: true
+  contextWindow: 200000
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.10, outputPerMTok: 0.50 }

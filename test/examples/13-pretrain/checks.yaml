@@ -1,0 +1,231 @@
+# Example 13's ten held-out repair Checks, made by make_checks.py from job repair-corpora's
+# node `cases`; their originals are in neither corpus. Do not edit: run the script again.
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-01
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: weekly\n  version: 1\nspec:\n  nodes:\n  - name: bloom-final-judge\n    executes: agent\n    model: qwen38-27b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      hcecks:\n      - nonempty\n  result: bloom-final-judge\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.1\n    deadlineSeconds: 120"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: weekly\n  version: 1\nspec:\n  nodes:\n  - name: bloom-final-judge\n    executes: agent\n    model: qwen38-27b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: bloom-final-judge\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.1\n    deadlineSeconds: 120\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-02
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: batch-sort-review\n  version: 1\nspec:\n  nodes:\n  - name: query\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Turn this recipe into a shopping list grouped by aisle: pancakes for four people.'\n    output:\n      strength: Executable\n      checks:\n      - nonempty\n  - name: label-parse\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Turn this recipe into a shopping list grouped by aisle: pancakes for four people.'\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: query\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.25\n    deadlineSeconds: 900"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: batch-sort-review\n  version: 1\nspec:\n  nodes:\n  - name: query\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Turn this recipe into a shopping list grouped by aisle: pancakes for four people.'\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: label-parse\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Turn this recipe into a shopping list grouped by aisle: pancakes for four people.'\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: query\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.25\n    deadlineSeconds: 900\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-03
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: parse\n  version: \"1\"\nspec:\n  nodes:\n  - name: stone-tally\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: summary-final-grade\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: stone-tally\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 50\n    deadlineSeconds: 600"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: parse\n  version: 1\nspec:\n  nodes:\n  - name: stone-tally\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: summary-final-grade\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: stone-tally\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 50\n    deadlineSeconds: 600\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-04
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: ingest-weekly\n  version: 1\nspec:\n  nodes:\n  - name: delta-write-summary\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: delta-write-summary\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    capability: 0.01\n    deadlineSeconds: 600"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: ingest-weekly\n  version: 1\nspec:\n  nodes:\n  - name: delta-write-summary\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: delta-write-summary\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    deadlineSeconds: 600\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-05
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: index-score\n    version: 1\nspec:\n  nodes:\n  - name: fold-relay-fetch\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: fold-relay-fetch\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 1\n    deadlineSeconds: 600"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: index-score\n  version: 1\nspec:\n  nodes:\n  - name: fold-relay-fetch\n    executes: agent\n    model: ornith10-9b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain in two sentences why YAML refuses a list item indented less than its key.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: fold-relay-fetch\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 1\n    deadlineSeconds: 600\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-06
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: spark-round\n  version: 1\nspec:\n  nodes:\n  - name: triage-draft-fold\n    executes: agent\n    model: devstral2-24b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Translate 'Good morning, the meeting starts at ten' into European Portuguese.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: parse-stage-tally\n    executes: agent\n    model: gemma4-12b-pc\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Translate 'Good morning, the meeting starts at ten' into European Portuguese.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: summary-weekly\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Your inputs are answers from several models to this task: Translate ''Good morning, the meeting starts at ten'' into European Portuguese. Say in a few lines how they differ and which is best.'\n    ouptut:\n      strength: executable\n      checks:\n      - nonempty\n    inputs:\n    - from: triage-draft-fold\n    - from: parse-stage-tally\n  result: summary-weekly\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    deadlineSeconds: 1800"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: spark-round\n  version: 1\nspec:\n  nodes:\n  - name: triage-draft-fold\n    executes: agent\n    model: devstral2-24b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Translate 'Good morning, the meeting starts at ten' into European Portuguese.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: parse-stage-tally\n    executes: agent\n    model: gemma4-12b-pc\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Translate 'Good morning, the meeting starts at ten' into European Portuguese.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: summary-weekly\n    executes: agent\n    model: qwen35-4b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: 'Your inputs are answers from several models to this task: Translate ''Good morning, the meeting starts at ten'' into European Portuguese. Say in a few lines how they differ and which is best.'\n    output:\n      strength: executable\n      checks:\n      - nonempty\n    inputs:\n    - from: triage-draft-fold\n    - from: parse-stage-tally\n  result: summary-weekly\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    deadlineSeconds: 1800\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-07
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: Drome/v0\nkind: Job\nmetadata:\n  name: stone\n  version: 1\nspec:\n  nodes:\n  - name: trace\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain what DNS does in three sentences, for someone who is not technical.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: trace\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.05\n    deadlineSeconds: 900"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: stone\n  version: 1\nspec:\n  nodes:\n  - name: trace\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Explain what DNS does in three sentences, for someone who is not technical.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: trace\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.05\n    deadlineSeconds: 900\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-08
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: check-sort\n  version: 1\nspec:\n  nodes:\n  - name: harbor-brief\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: fetch\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: harbor-brief\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: \"0.1\"\n    deadlineSeconds: 3600"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: check-sort\n  version: 1\nspec:\n  nodes:\n  - name: harbor-brief\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: fetch\n    executes: agent\n    model: claude-haiku55-anthropic\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a SQL query that counts the rows of the table orders per day of its column created_at.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: harbor-brief\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.1\n    deadlineSeconds: 3600\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-09
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: gather-weekly\n  version: 1\nspec:\n  nodes:\n  - name: summary-brief\n    executes: agent\n    model: gpt54-nano-openai\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a haiku about autumn. Answer with the haiku alone.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: orbit-pilot\n    headBytes: gpt54-nano-openai\n    executes: agent\n    model: gpt54-nano-openai\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a haiku about autumn. Answer with the haiku alone.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: summary-brief\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    deadlineSeconds: 60"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: gather-weekly\n  version: 1\nspec:\n  nodes:\n  - name: summary-brief\n    executes: agent\n    model: gpt54-nano-openai\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a haiku about autumn. Answer with the haiku alone.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  - name: orbit-pilot\n    executes: agent\n    model: gpt54-nano-openai\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Write a haiku about autumn. Answer with the haiku alone.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: summary-brief\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.01\n    deadlineSeconds: 60\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: repair-case-10
+  version: 1
+spec:
+  runs:
+    image: academia:0.2.0
+    command:
+    - academia
+    - check
+    - --broken
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: gather\n  version: 1\nspec:\n  nodes:\n  - name: echo\n    executes: agent\n    model: qwen38-27b-homelab\n      instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Suggest a simple backup plan for a family's photos, in five short steps.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: echo\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.25\n    deadlineSeconds: 900"
+    - --original
+    - "apiVersion: drome/v0\nkind: Job\nmetadata:\n  name: gather\n  version: 1\nspec:\n  nodes:\n  - name: echo\n    executes: agent\n    model: qwen38-27b-homelab\n    instructions: You are a language model working in a drome job. Answer plainly, in English.\n    task: Suggest a simple backup plan for a family's photos, in five short steps.\n    output:\n      strength: executable\n      checks:\n      - nonempty\n  result: echo\n  accepts:\n    checks:\n    - nonempty\n  budget:\n    costCapUsd: 0.25\n    deadlineSeconds: 900\n"
+    - --seed
+    - '13'
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 3600

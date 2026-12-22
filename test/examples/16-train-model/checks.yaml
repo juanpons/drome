@@ -1,0 +1,265 @@
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-01
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Write a drome job where ornith10-9b-homelab suggests three names for a home media server. Spend at most 0.05 dollars.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=ornith10-9b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.05
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-02
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Make a job on gemma4-12b-pc that explains what a firewall does, with a deadline of 300 seconds and a cost cap of 0.02 USD.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=gemma4-12b-pc
+    - --expect
+    - spec.budget.deadlineSeconds=300
+    - --expect
+    - spec.budget.costCapUsd=0.02
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-03
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - 'Job please: ask gpt-oss-20b-groq to write a short poem about a printer that never works. No more than 0.01 dollars.'
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=gpt-oss-20b-groq
+    - --expect
+    - spec.budget.costCapUsd=0.01
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-04
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Create a drome job named router-reset using qwen38-27b-homelab to describe how to reset a home router, with at most 0.1 dollars.
+    - --seed
+    - '16'
+    - --expect
+    - metadata.name=router-reset
+    - --expect
+    - spec.nodes[*].model=qwen38-27b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.1
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-05
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - I want a job where the model deepcoder-14b-pc is asked to write a Python function that checks whether a number is prime; cap it at 0.04 USD and 900 seconds.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=deepcoder-14b-pc
+    - --expect
+    - spec.budget.costCapUsd=0.04
+    - --expect
+    - spec.budget.deadlineSeconds=900
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-06
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Write a job on claude-haiku55-anthropic that is told to list four ways to save electricity at home, whose answer must pass the Check nonempty before it is accepted. Cost cap 0.08 dollars.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=claude-haiku55-anthropic
+    - --expect
+    - spec.accepts.checks[*]=nonempty
+    - --expect
+    - spec.budget.costCapUsd=0.08
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-07
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - 'Make a Job manifest: one agent on devstral2-24b-homelab that is told to write a cron line that runs a backup every night at two. Budget 0.03 dollars.'
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=devstral2-24b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.03
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-08
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - 'Write a job where gpt54-nano-openai drafts an answer to: describe a good morning routine, and gpt-oss-120b-groq reviews the draft and gives the final answer. Cap 0.06 dollars.'
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=gpt54-nano-openai
+    - --expect
+    - spec.nodes[*].model=gpt-oss-120b-groq
+    - --expect
+    - spec.budget.costCapUsd=0.06
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-09
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Under the policy examples, write a job where qwen35-4b-homelab must explain what an IP address is; the answer passes the Check nonempty before it is accepted. Budget 0.07 USD.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=qwen35-4b-homelab
+    - --expect
+    - spec.policy=examples
+    - --expect
+    - spec.budget.costCapUsd=0.07
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200
+---
+apiVersion: drome/v0
+kind: Check
+metadata:
+  name: jobs-case-10
+  version: 1
+spec:
+  runs:
+    image: academia:0.4.0
+    command:
+    - academia
+    - check
+    - --request
+    - Write a job where gemma4-12b-pc is asked to write a packing list for a weekend hike; if it fails for lack of capability, let drome try ornith10-9b-homelab and qwen38-27b-homelab instead. Cap 0.12
+      dollars.
+    - --seed
+    - '16'
+    - --expect
+    - spec.nodes[*].model=gemma4-12b-pc
+    - --expect
+    - spec.nodes[*].recovery.capability.pool[*]=ornith10-9b-homelab
+    - --expect
+    - spec.budget.costCapUsd=0.12
+  resources:
+    cpus: 8
+    memoryMiB: 12000
+    diskMiB: 20000
+    maxWaitSeconds: 7200

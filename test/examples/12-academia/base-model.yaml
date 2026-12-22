@@ -1,0 +1,16 @@
+# Qwen3.5-4B as example 12's base: its weights artifact (made by `academia pack` from the Hugging
+# Face files of Qwen/Qwen3.5-4B, imported into the Dataset qwen35-4b-weights as item 1), and the
+# endpoint that serves the same model, homelab's llama-server on :8093, so the model is usable and
+# comparable both (ARCHITECTURE "A base model enters the store"). A Model of its own, so that the
+# trained versions academia registers do not touch qwen35-4b-homelab, which the other examples use:
+# a registered version has no endpoint (FS-334).
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen35-4b-academia, version: 1 }
+spec:
+  weights: 1e7a35e031b0a0c104853534b3d27c5cd004864682ce60f2997bbd54f4fa20eb
+  endpoint: http://127.0.0.1:8093/v1
+  model: Qwen3.5-4B-Q4_K_M
+  contextWindow: 32768
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

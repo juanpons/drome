@@ -1,0 +1,16 @@
+# Kimi K2.7 Code through OpenRouter, outside, key in the Secret `openrouter` (example 06,
+# 2026-10-26); price as OpenRouter lists it. Approved 2026-10-26 (digest sha256:3f936a27…). Hello
+# job je6bb83212636 failed `policy`: the key's spending limit is $0; with a $5 limit,
+# jd04b44780bb0 failed 402: with no `maxTokens` OpenRouter reserves the model's whole output,
+# 131072 tokens, more than the limit affords. A node using it declares `budget.maxTokens`.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: kimi-k27-code-openrouter, version: 1 }
+spec:
+  endpoint: https://openrouter.ai/api/v1
+  model: moonshotai/kimi-k2.7-code
+  credential: openrouter
+  outside: true
+  contextWindow: 262144
+  timeoutSeconds: 180
+  price: { inputPerMTok: 0.67, outputPerMTok: 3.35 }

@@ -1,0 +1,59 @@
+# Example 3, iteration 3 (2026-10-22), on drome 02c8b18, with fixes-5 and area 1.8 built: drome
+# now tells each model `drome: your drome alias is <name>` (#148), so each member's instructions
+# give only the other members' aliases and the rule to sign posts; and each member's budget holds
+# `maxTokens: 2000` (OQ-34, #149), so a runaway response, as qwen's in iteration 2, is cut and
+# ends the attempt `capability`. Otherwise iteration 2's job (job-alias.yaml), in its own
+# Conversation, examples-chat-3. Applied with drome's CLI over ssh.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: chat-name-limit, version: 1 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-chat-3]
+      budget: { maxTokens: 2000 }
+      instructions: >-
+        The other two members of the conversation are qwen35-4b-homelab and gemma4-e2b-desktop.
+        Begin every post with your drome alias and a colon, and call the others by their aliases.
+      task: &task >-
+        You and two other models must agree on one name for a home server that runs local
+        language models. You talk with them only through the tool drome_post: what you post
+        reaches the others, and what they post reaches you by itself in your later requests,
+        naming who posted it; there is no tool to read the conversation. First post one name you
+        propose, with a reason in one sentence. Then post to agree with a name or argue for one,
+        five posts at most in all. Do not give your answer until you have read at least one post
+        from each of the other two members, or have made your fifth post. Then answer with the
+        name the group chose, who proposed it, and who agreed to it, by alias.
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-chat-3]
+      budget: { maxTokens: 2000 }
+      instructions: >-
+        The other two members of the conversation are gpt-oss-120b-groq and gemma4-e2b-desktop.
+        Begin every post with your drome alias and a colon, and call the others by their aliases.
+      task: *task
+    - name: gemma4-e2b-desktop
+      executes: agent
+      model: gemma4-e2b-desktop
+      agora: [examples-chat-3]
+      budget: { maxTokens: 2000 }
+      instructions: >-
+        The other two members of the conversation are gpt-oss-120b-groq and qwen35-4b-homelab.
+        Begin every post with your drome alias and a colon, and call the others by their aliases.
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: qwen35-4b-homelab }
+        - { from: gemma4-e2b-desktop }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, one from each node named in them. Say in one line whether they agreed, then
+        give each model's name choice in a list under its node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

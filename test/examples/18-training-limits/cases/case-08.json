@@ -1,0 +1,28 @@
+{
+ "id": "uc1r3-case-08",
+ "draft": 14,
+ "source": "openwrt_luci-004948.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "How do I turn on IGMP snooping for my LAN bridge in the network config?"
+  }
+ ],
+ "expect": "Adds a config device section for br-lan with option igmp_snooping '1', and optionally multicast_querier. The bridge is a device section, not an interface option.",
+ "must": [
+  [
+   "config device"
+  ],
+  [
+   "br-lan"
+  ],
+  [
+   "igmp_snooping"
+  ]
+ ],
+ "reference": "In /etc/config/network:\nconfig device\n\toption name 'br-lan'\n\toption type 'bridge'\n\toption igmp_snooping '1'\nThen run /etc/init.d/network restart."
+}

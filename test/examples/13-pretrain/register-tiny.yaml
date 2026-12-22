@@ -1,0 +1,51 @@
+# Registers job pretrain-repair-tiny v2's weights (artifact 8ba8d5f5…, from ja89837b5f208) as
+# repair-tiny version 1, since that job's own registration was refused as malformed (F38) and a
+# job cannot name an artifact by its digest: the same bytes are item 1 of the Dataset
+# repair-tiny-pretrained, posted from `drome artifact`. Version 3 of pretrain-repair-tiny, which
+# fixes the call, trains again from step 0 rather than reuse the weights, and was cancelled.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: repair-tiny-pretrained, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Job
+metadata: { name: register-repair-tiny, version: 1 }
+spec:
+  policy: examples-repair
+  nodes:
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: repair-tiny }
+      program:
+        image: academia:0.2.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                # The model's windows are 2,048 tokens; it runs on homelab, at no price.
+                status, got = unit.tool("drome_register", {
+                    "reference": given[0], "contextWindow": 2048,
+                    "price": {"inputPerMTok": 0, "outputPerMTok": 0}})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { dataset: repair-tiny-pretrained }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

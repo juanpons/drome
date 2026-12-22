@@ -1,0 +1,21 @@
+# Example 16's Datasets, all public: the pairs and seeds are made from the examples' own manifests
+# (drome-train-model, "Getting the data in"). A Dataset declaring no labels would give the weights
+# trained from it the most restrictive labels (FS-155, FS-548). The base's weights are already in
+# qwen35-4b-weights (example 12), so no `academia pack` is needed.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: jobs-pairs, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: tiny-seeds, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }
+---
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: tiny-text, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }

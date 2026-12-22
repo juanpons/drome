@@ -1,0 +1,41 @@
+# Example 5, iteration 3: each firing reads the history and adds to it. Node `tip` reads every tip
+# in examples-tips, as of the version its job was admitted with (FS-323), and writes one new tip;
+# node `record`, an effect node declaring appendsTo, adds it to the Dataset with drome_append, its
+# next version (FS-319, FS-320). drome shows drome_append to `record`'s model only (OQ-23). Its
+# inputs are trusted and it declares no approval mode, so the append is made without a question.
+# Every five minutes, so that each job has ended before the next firing reads the Dataset.
+# Version 2 (2026-10-28): version 1's maxTokens 400 left Qwen3.5-4B no room to answer after its
+# reasoning, once it read the history (finish_reason length, class capability, a question to a
+# person); so 1500 and 1000, firings every five minutes, a deadline of 290 s.
+apiVersion: drome/v0
+kind: Schedule
+metadata: { name: examples-tick-3, version: 2 }
+spec:
+  trigger: { cron: "*/5 * * * *", timeZone: UTC }
+  overlap: skip
+  budget: { perPeriodUsd: 0.01, periodSeconds: 3600 }
+  job:
+    nodes:
+      - name: tip
+        executes: agent
+        model: qwen35-4b-homelab
+        budget: { maxTokens: 1500 }
+        inputs:
+          - dataset: examples-tips
+        task: >-
+          You are given the tips already collected, for keeping a small home server that runs
+          local language models healthy. Give one more practical tip, in one sentence, that says
+          something none of them says. Answer with the sentence alone.
+      - name: record
+        executes: agent
+        touches: effect
+        model: qwen35-4b-homelab
+        budget: { maxTokens: 1000 }
+        appendsTo: examples-tips
+        inputs:
+          - from: tip
+        task: >-
+          You are given one tip. Add it to the collection with the tool drome_append, as a single
+          item whose content is the tip's text exactly. Then answer with the word done.
+    result: tip
+    budget: { costCapUsd: 0.01, deadlineSeconds: 290 }

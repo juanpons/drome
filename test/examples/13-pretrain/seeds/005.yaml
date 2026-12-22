@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\004.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: hello
+  version: 1
+spec:
+  nodes:
+  - name: answer
+    executes: agent
+    model: gpt-oss-20b-groq
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Introduce yourself in two or three sentences, saying which model you are
+      and who made you.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: answer
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.25
+    deadlineSeconds: 600

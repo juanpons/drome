@@ -1,0 +1,33 @@
+# The same three tools at an endpoint (area 10.1): `academia serve --http` runs on a second host,
+# started by its owner from academia's image with no drome, and homelab's drome calls it as any
+# MCP client would. The Tools' next version, applied after tools-started.yaml; job.yaml is
+# applied again unchanged and resolves these.
+#
+# drome sends each artifact the call names to `<endpoint>/artifacts/<hex>` before the call and
+# fetches what the tool made from there (area 10.4, T-11 and T-12). The Tools declare no
+# resources: the GPU and the memory are the second host's, which drome does not count.
+#
+# The address is homelab's end of an SSH tunnel to the second host (the run note says why).
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: corpus, version: 2 }
+spec:
+  calls:
+    corpus: { class: reads }
+  endpoint: mcp://127.0.0.1:8765/mcp
+---
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: pretrain, version: 2 }
+spec:
+  calls:
+    pretrain: { class: reads }
+  endpoint: mcp://127.0.0.1:8765/mcp
+---
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: train, version: 2 }
+spec:
+  calls:
+    train: { class: reads }
+  endpoint: mcp://127.0.0.1:8765/mcp

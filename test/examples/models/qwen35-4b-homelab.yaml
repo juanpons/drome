@@ -1,0 +1,16 @@
+# Qwen3.5-4B Q4_K_M on homelab's llama-server :8093, the fastest model there (about 14 tokens/s).
+# drome runs on homelab, so the endpoint is local to it. llama-server serves one model per port and
+# ignores `model`; it is declared as the id the server's /v1/models lists, the weights' path.
+# `concurrency: 1`: the server takes one request at a time (the skill drome-add-model's question).
+# Named model, version, size, host since 2026-10-20 (the owner's convention); it was `qwen4b`, whose
+# version 3 dropped the cache workaround of FINDINGS.md F2 once issue #111 was fixed.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen35-4b-homelab, version: 1 }
+spec:
+  endpoint: http://127.0.0.1:8093/v1
+  model: /home/ubuntu/models/Qwen3.5-4B-Q4_K_M.gguf
+  contextWindow: 32768
+  timeoutSeconds: 120
+  concurrency: 1
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

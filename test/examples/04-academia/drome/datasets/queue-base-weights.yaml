@@ -1,0 +1,10 @@
+# SmolLM2-360M-Instruct packed with academia pack (~/academia-work/smollm2-360m.tar on drome's host),
+# imported there by the owner with: drome dataset import queue-base-weights ~/academia-work/smollm2-360m.tar
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: queue-base-weights, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted

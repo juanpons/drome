@@ -1,0 +1,33 @@
+{
+ "id": "uc1r3-case-07",
+ "draft": 12,
+ "source": "openwrt_luci-005005.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "I want a VPN kill switch: how can I stop LAN clients from reaching the WAN directly without deleting the forwarding rule?"
+  }
+ ],
+ "expect": "Sets the lan-to-wan forwarding section in /etc/config/firewall to enabled '0', so traffic can only go through the VPN zone. Then reloads the firewall.",
+ "must": [
+  [
+   "config forwarding"
+  ],
+  [
+   "option enabled",
+   "enabled"
+  ],
+  [
+   "'0'",
+   "0"
+  ],
+  [
+   "lan"
+  ]
+ ],
+ "reference": "In /etc/config/firewall:\nconfig forwarding 'lan_wan'\n\toption src 'lan'\n\toption dest 'wan'\n\toption enabled '0'\nThen run /etc/init.d/firewall reload. Keep the lan-to-vpn forwarding enabled."
+}

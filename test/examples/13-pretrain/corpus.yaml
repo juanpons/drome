@@ -1,0 +1,81 @@
+# Example 13's first job: academia corpus writes both corpora from the seed manifests and appends
+# each to its Dataset (FS-575, FS-576, FS-578), and writes the ten held-out repair cases from the
+# held-out seeds, which make_checks.py turns into Checks. A reader sees the Dataset version it was
+# admitted with (FS-323), so pretraining and fine-tuning are jobs of their own, admitted after this.
+#
+# corpus-text:   200,000 manifests at seed 13, about 40M tokens: one text item.
+# corpus-repair: 1,000 repair examples at seed 14, the five breaks in turn: one JSON Lines item.
+# cases:         10 repair examples at seed 15 from repair-heldout-seeds, its output read by
+#                make_checks.py; appended nowhere.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: repair-corpora, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: corpus-text
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, corpus, --kind, text, --manifests, "200000", --seed, "13"]
+      inputs:
+        - { dataset: repair-seeds }
+      resources: { cpus: 2, memoryMiB: 8192, diskMiB: 4096, maxRunSeconds: 10800, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: append-text
+      executes: program
+      touches: effect
+      appendsTo: repair-text
+      program: { image: academia:0.2.0, command: [academia, append] }
+      inputs:
+        - { from: corpus-text }
+      output: { strength: executable, checks: [nonempty] }
+    - name: corpus-repair
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, corpus, --kind, repair, --examples, "1000", --seed, "14"]
+      inputs:
+        - { dataset: repair-seeds }
+      resources: { cpus: 2, memoryMiB: 4096, diskMiB: 2048, maxRunSeconds: 3600, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: append-repair
+      executes: program
+      touches: effect
+      appendsTo: repair-examples
+      program: { image: academia:0.2.0, command: [academia, append] }
+      inputs:
+        - { from: corpus-repair }
+      output: { strength: executable, checks: [nonempty] }
+    - name: cases
+      executes: program
+      program:
+        image: academia:0.2.0
+        command: [academia, corpus, --kind, repair, --examples, "10", --seed, "15"]
+      inputs:
+        - { dataset: repair-heldout-seeds }
+      resources: { cpus: 1, memoryMiB: 2048, diskMiB: 1024, maxRunSeconds: 1800, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: done
+      executes: program
+      program:
+        image: academia:0.2.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            given = {i.get("from"): i["digest"] for i in unit.attempt().get("inputs") or []}
+            with open("/tmp/done.json", "w") as f:
+                json.dump({"done": given}, f)
+            unit.output("/tmp/done.json")
+      inputs:
+        - { from: append-text }
+        - { from: append-repair }
+        - { from: cases }
+      output: { strength: executable, checks: [nonempty] }
+  result: done
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 21600 }

@@ -1,0 +1,15 @@
+# OpenAI's gpt-oss-20b-groq served by Groq, priced as registered on 2026-12-07 ($0.17 in, $0.36
+# out per million tokens; it was priced 0 while on Groq's free tier). Outside the trust boundary: what it writes carries
+# outside-provenance (FS-307). The gateway sends the Secret `groq` (secrets/groq.ps1, the owner's
+# step) with each request, and to no other endpoint.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: gpt-oss-20b-groq, version: 1 }
+spec:
+  endpoint: https://api.groq.com/openai/v1
+  model: openai/gpt-oss-20b
+  outside: true
+  credential: groq
+  contextWindow: 131072
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.17, outputPerMTok: 0.36 }

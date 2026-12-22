@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\107.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: yaml-fix
+  version: 1
+spec:
+  nodes:
+  - name: yaml
+    executes: agent
+    model: gemma4-12b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Explain in two sentences why YAML refuses a list item indented less than
+      its key.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: yaml
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.02
+    deadlineSeconds: 600

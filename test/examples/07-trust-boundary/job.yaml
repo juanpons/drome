@@ -1,0 +1,41 @@
+# Example 7, iteration 1: the trust boundary. An outside model writes a letter template having read
+# nothing private; a local model fills it from a customer's private record. drome computes each
+# output's labels from what its attempt read (FS-156), and an outside model marks what it touched
+# (FS-307):
+#   template — read nothing:                          public, outside-provenance, trusted
+#   the record — imported into customer-c0001:        private to c-0001, trusted
+#   letter — read both:                               private to c-0001, outside-provenance, trusted
+# The policy lets private content reach Qwen3.5-4B on homelab only; `letter` declares it, so
+# admission's placement check passes (FS-163). Needs models/gpt54-nano-openai.yaml,
+# models/qwen35-4b-homelab.yaml, checks/nonempty.yaml, policy.yaml and dataset.yaml applied, and
+# customer-c0001.json imported into the Dataset.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: trust-boundary-1, version: 1 }
+spec:
+  policy: trust-boundary
+  nodes:
+    - name: template
+      executes: agent
+      model: gpt54-nano-openai
+      task: >-
+        Write a short, polite payment reminder letter in English from "Oliveres Water Services" to
+        a customer whose invoice is overdue. Use these placeholders exactly where the customer's
+        details go, and no others: {{name}}, {{address}}, {{invoice}}, {{issued}}, {{due}},
+        {{amount_eur}}, {{days_overdue}}, {{account}}. Put no real or invented personal details in
+        it. Answer with the letter alone.
+      output: { strength: executable, checks: [nonempty] }
+    - name: letter
+      executes: agent
+      model: qwen35-4b-homelab
+      inputs:
+        - from: template
+        - dataset: customer-c0001
+      task: >-
+        You are given a letter template with placeholders in double braces, and a customer's
+        record as JSON. Replace every placeholder with the matching field of the record, and change
+        nothing else. Answer with the filled letter alone.
+      output: { strength: executable, checks: [nonempty] }
+  result: letter
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.02, deadlineSeconds: 900 }

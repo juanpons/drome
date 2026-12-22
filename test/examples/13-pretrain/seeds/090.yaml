@@ -1,0 +1,65 @@
+# From test\examples\12-academia\pairs\097.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: summary-note-compared
+  version: 1
+spec:
+  nodes:
+  - name: gemma4-12b-pc
+    executes: agent
+    model: gemma4-12b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Summarise in one sentence: the router was restarted at 9, the NAS came
+      back at 9:05, and the printer still needs a driver.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: claude-haiku55-anthropic
+    executes: agent
+    model: claude-haiku55-anthropic
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Summarise in one sentence: the router was restarted at 9, the NAS came
+      back at 9:05, and the printer still needs a driver.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: deepcoder-14b-pc
+    executes: agent
+    model: deepcoder-14b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Summarise in one sentence: the router was restarted at 9, the NAS came
+      back at 9:05, and the printer still needs a driver.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: summary
+    executes: agent
+    model: gpt54-nano-openai
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Your inputs are answers from several models to this task: Summarise in
+      one sentence: the router was restarted at 9, the NAS came back at 9:05, and
+      the printer still needs a driver. Say in a few lines how they differ and which
+      is best.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    inputs:
+    - from: gemma4-12b-pc
+    - from: claude-haiku55-anthropic
+    - from: deepcoder-14b-pc
+  result: summary
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.05
+    deadlineSeconds: 1800

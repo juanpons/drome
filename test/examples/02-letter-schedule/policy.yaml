@@ -1,0 +1,11 @@
+# Tutorial 2's Policy: content labelled private may reach only the models listed. It is named
+# `default`, so drome puts it on every job that names no policy. A job that names another Policy is
+# held to that one instead. Policies are the owner's: apply this by hand, and add each new model
+# that may read private content to its list.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: default, version: 1 }
+spec:
+  placement:
+    - confidentiality: private
+      models: [qwen35-4b-homelab]

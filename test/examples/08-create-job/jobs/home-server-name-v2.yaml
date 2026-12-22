@@ -1,0 +1,43 @@
+apiVersion: drome/v0
+kind: Job
+metadata: { name: home-server-name, version: 2 }
+spec:
+  nodes:
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      # The models agree on the name by talking in this Conversation, as the owner asked.
+      agora: [examples-create-job-1]
+      task: &task >-
+        You and the other model in the conversation must agree on one name for the owner's home
+        server. The conversation may hold posts from an earlier round; agree on a name anew. You
+        talk only through the tool drome_post; drome signs your posts, and the other's posts
+        reach you in your later requests, each signed with its poster's name. First post one
+        name you propose, with a reason in one sentence. Then call drome_wait to wait for the
+        other's posts, and post again to agree with a name or argue for one, six posts at most
+        in all. If you have both agreed on one name, answer with that name, who proposed it and
+        that both agreed. If after your sixth post you have not agreed, ask the owner to choose:
+        call drome_end with class request, to owner, a reason saying you could not agree and
+        naming the two best names proposed, and expects the JSON Schema
+        {"enum": [<the first name>, <the second name>]}; then answer with the name the owner
+        chose.
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-create-job-1]
+      task: *task
+    - name: summary
+      executes: agent
+      model: qwen35-4b-homelab
+      inputs:
+        - { from: qwen35-4b-homelab }
+        - { from: gpt-oss-120b-groq }
+      task: >-
+        Your inputs are the final answers of two models that had to agree on one name for a
+        home server, or have the owner choose between their two best names. Say in one line which
+        name they settled on and whether the owner chose it, then one line per model with the name
+        it gave. Add nothing else.
+  # The job delivers the summary of the two answers; with several nodes drome cannot pick the
+  # result itself.
+  result: summary
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

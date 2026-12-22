@@ -1,0 +1,66 @@
+# Example 16's tiny model from scratch: `academia pretrain` learns a tokenizer of 2,048 tokens and
+# a 4-layer decoder (hidden 192, 4 heads; about 3M parameters) from tiny-text alone, on 5M tokens,
+# and the weights are registered as manifest-tiny's first version, which has nothing to beat and
+# goes to the owner. Sized from `drome hosts`: about 80 bytes a parameter plus 2 GiB is under 3 GiB,
+# declared 8 GiB; the run is minutes on the Arc (example 13: 7,300 tokens a second for 8.39M
+# parameters), maxRunSeconds 3 hours with a checkpoint. It may wait for the GPU while
+# train-jobs-writer holds it, so maxWaitSeconds is 6 hours. The corpus's items hold its manifests
+# each after a line `---`, read one document each with `--separator ---` (FS-583).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: pretrain-tiny, version: 1 }
+spec:
+  policy: examples-train
+  nodes:
+    - name: pretrain
+      executes: program
+      program:
+        image: academia:0.4.0
+        command: [academia, pretrain, --layers, "4", --hidden, "192", --heads, "4", --vocab, "2048",
+                  --separator, "---", --seq-len, "512", --batch, "16", --tokens, "5000000", --seed, "16",
+                  --checkpoint-every, "200"]
+      inputs:
+        - { dataset: tiny-text }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        memoryMiB: 8192
+        diskMiB: 8000
+        maxRunSeconds: 10800
+        maxWaitSeconds: 21600
+      checkpoint: pretrain-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: manifest-tiny }
+      program:
+        image: academia:0.4.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                status, got = unit.tool("drome_register", {
+                    "reference": given[0], "contextWindow": 512,
+                    "price": {"inputPerMTok": 0, "outputPerMTok": 0}})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: pretrain }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

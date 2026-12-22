@@ -1,0 +1,33 @@
+{
+ "id": "uc1r3-case-03",
+ "draft": 4,
+ "source": "openwrt_luci-005302.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "After I log in to LuCI I get 'RPC call to session/access failed: Access denied'. What should the root login look like in the rpcd config so that it works?"
+  }
+ ],
+ "expect": "Says /etc/config/rpcd needs a config login section for root with password '$p$root' (taken from the system account) and read and write lists of '*'. It also says to check that the file has no syntax errors.",
+ "must": [
+  [
+   "/etc/config/rpcd",
+   "rpcd"
+  ],
+  [
+   "config login"
+  ],
+  [
+   "$p$root"
+  ],
+  [
+   "list read",
+   "list write"
+  ]
+ ],
+ "reference": "In /etc/config/rpcd:\nconfig login\n\toption username 'root'\n\toption password '$p$root'\n\tlist read '*'\n\tlist write '*'\nCheck it with 'uci show rpcd' and look at the session ACLs with 'ubus call session list'."
+}

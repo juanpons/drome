@@ -1,0 +1,72 @@
+# Example 16's fine-tune, as drome-train-model proposes it: academia trains qwen35-4b-jobs version 1
+# (Qwen3.5-4B) on the 432 pairs of jobs-pairs with LoRA on homelab's Arc, and the trained weights
+# are registered as the Model's next version. drome first runs both versions on the policy's ten
+# held-out job Checks, and asks the owner only if the trained one passes at least one more.
+#
+# train: two epochs over the pairs, 864 steps, LoRA on the attention and feed-forward projections
+#   (as example 12: only 8 of Qwen3.5-4B's 32 layers have q/k/v/o). Sized from `drome hosts`
+#   (homelab: 18 CPUs, 96112 MiB, one arc GPU, backend not declared, so academia:<version>):
+#   memoryMiB 40 GiB, about four times the base's 8.8 GB of files: example 12 was killed at
+#   32 GiB while merging and saving (F35), but academia now computes in bfloat16 on the Arc
+#   (FS-609), half of example 12's float32, and the host had about 44 GiB free with its llama
+#   servers up, which the session does not stop; diskMiB 60000, about three times the 14 GB weights
+#   artifact; maxRunSeconds from example 12's 4.2 s a step on the Arc (864 steps, about an hour),
+#   with room to spare, and a checkpoint, so a run cut by its limit carries on.
+# register: an effect node reading train's weights artifact and calling drome_register on it; an
+#   attempt started by the owner's answer hands the answer over and registers nothing again.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: train-jobs-writer, version: 1 }
+spec:
+  policy: examples-train
+  nodes:
+    - name: train
+      executes: program
+      program:
+        image: academia:0.4.0
+        command: [academia, train, --epochs, "2", --max-seq-len, "1024", --seed, "16",
+                  --targets, "q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj"]
+      inputs:
+        - { model: qwen35-4b-jobs }
+        - { dataset: jobs-pairs }
+      resources:
+        gpus: 1
+        gpuKind: arc
+        cpus: 8
+        memoryMiB: 40960
+        diskMiB: 60000
+        maxRunSeconds: 14400
+        maxWaitSeconds: 3600
+      checkpoint: academia-checkpoint.tar
+      output: { strength: executable, checks: [nonempty] }
+    - name: register
+      executes: program
+      touches: effect
+      registers: { kind: Model, name: qwen35-4b-jobs }
+      program:
+        image: academia:0.4.0
+        command:
+          - /opt/academia/venv/bin/python
+          - -c
+          - |
+            import json, sys
+            sys.path.insert(0, "/opt/academia/src")
+            from academia import unit
+            attempt = unit.attempt()
+            given = [i["digest"] for i in attempt.get("inputs") or []]
+            if len(given) != 1:
+                unit.fail("capability", f"expected one weights artifact, got {given}")
+            if attempt.get("answered"):
+                status, got = 200, {"answered": attempt["answered"]}
+            else:
+                status, got = unit.tool("drome_register", {"reference": given[0]})
+            print(status, json.dumps(got), flush=True)
+            with open("/tmp/registered.json", "w") as f:
+                json.dump({"registered": given[0], "status": status, "drome": got}, f)
+            unit.output("/tmp/registered.json")
+      inputs:
+        - { from: train }
+      output: { strength: executable, checks: [nonempty] }
+  result: register
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 86400 }

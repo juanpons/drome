@@ -1,0 +1,27 @@
+# From test\examples\01-hello\job.yaml#0
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: hello
+  version: 1
+spec:
+  policy: examples
+  nodes:
+  - name: hello
+    executes: agent
+    model: qwen35-4b-homelab
+    instructions: You are a language model taking part in a test of drome, a system
+      that runs jobs made of agents and programs. Answer plainly, in English.
+    task: Introduce yourself in two or three sentences, saying which model you are
+      and who made you.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: hello
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.01
+    deadlineSeconds: 600

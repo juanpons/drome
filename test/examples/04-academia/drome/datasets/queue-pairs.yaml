@@ -1,0 +1,9 @@
+# The 200 training examples from pairs.jsonl (40 per queue), as one JSON Lines item.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: queue-pairs, version: 1 }
+spec:
+  labels:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted

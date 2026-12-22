@@ -1,0 +1,17 @@
+# Qwen3-Coder-30B-A3B-Instruct through OpenRouter, outside, key in the Secret `openrouter`
+# (example 06, 2026-10-26); price as OpenRouter lists it. Approved 2026-10-26 (digest
+# sha256:5d5e07e0…). Hello job j6162180bea63 failed `policy`: the key's spending limit is $0;
+# with a $5 limit, jbae5019b7d0c accepted, 3.5 s, $0.000069. A job naming it declares the node's
+# `budget.maxTokens`: without it OpenRouter reserves the whole output, and an account low on credit
+# refuses 402 (`policy`; example 06, j7c3b670a304d, 2026-10-28).
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen3-coder-30b-openrouter, version: 1 }
+spec:
+  endpoint: https://openrouter.ai/api/v1
+  model: qwen/qwen3-coder-30b-a3b-instruct
+  credential: openrouter
+  outside: true
+  contextWindow: 262144
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.07, outputPerMTok: 0.28 }

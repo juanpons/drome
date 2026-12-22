@@ -1,0 +1,16 @@
+# qwen35-4b-repair version 1: Qwen3.5-4B as example 12's base, its weights artifact (item 1 of the
+# Dataset qwen35-4b-weights) and the endpoint that serves the same model, homelab's llama-server on
+# :8093. A Model of its own, so that the version example 13 fine-tunes on repairs touches neither
+# qwen35-4b-academia nor qwen35-4b-homelab. repair-tiny has no declaration: its version 1 is the
+# pretrained model, which job pretrain-repair-tiny registers (FS-329: a Model with no version needs
+# no adoption cases).
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen35-4b-repair, version: 1 }
+spec:
+  weights: 1e7a35e031b0a0c104853534b3d27c5cd004864682ce60f2997bbd54f4fa20eb
+  endpoint: http://127.0.0.1:8093/v1
+  model: Qwen3.5-4B-Q4_K_M
+  contextWindow: 32768
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

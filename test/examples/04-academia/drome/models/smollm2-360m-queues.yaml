@@ -1,0 +1,9 @@
+# SmolLM2-360M-Instruct, untrained: the base the queue sorter is fine-tuned from, and the version a
+# trained one is compared with. No endpoint: it is used only through its weights (academia).
+apiVersion: drome/v0
+kind: Model
+metadata: { name: smollm2-360m-queues, version: 1 }
+spec:
+  weights: cdae33c980926525c4526a1d3c4870f02fecbd4fe311e7c292aa19fb3aabf357   # queue-base-weights item 1
+  contextWindow: 8192
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

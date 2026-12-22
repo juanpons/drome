@@ -1,0 +1,33 @@
+# From test\examples\12-academia\pairs\112.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: yaml-fix
+  version: 1
+spec:
+  nodes:
+  - name: answer
+    executes: agent
+    model: claude-haiku55-anthropic
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Explain in two sentences why YAML refuses a list item indented less than
+      its key.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    recovery:
+      capability:
+        pool:
+        - claude-haiku55-anthropic
+        - gpt54-nano-openai
+        - deepcoder-14b-pc
+        maxEscalations: 2
+  result: answer
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.25
+    deadlineSeconds: 1800

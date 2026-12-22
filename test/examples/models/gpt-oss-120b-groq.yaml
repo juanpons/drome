@@ -1,0 +1,16 @@
+# OpenAI's gpt-oss-120b served by Groq, on Groq's free tier, so it costs nothing and is priced 0
+# (Groq lists $0.15 / $0.60 per million tokens in and out). Outside the trust boundary: what it
+# writes carries outside-provenance (FS-307). The gateway sends the Secret `groq` with each
+# request, and to no other endpoint. Added by a session following the skill drome-add-model
+# (02-add-model), the id taken from what Groq's /models lists.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: gpt-oss-120b-groq, version: 1 }
+spec:
+  endpoint: https://api.groq.com/openai/v1
+  model: openai/gpt-oss-120b
+  outside: true
+  credential: groq
+  contextWindow: 131072
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

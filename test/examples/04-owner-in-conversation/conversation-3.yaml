@@ -1,0 +1,11 @@
+# Example 4, iteration 3: a new Conversation, so that its members receive none of earlier
+# iterations' messages (FS-404). Iteration 2 again, from the session alone, read with `view`.
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-owner-3, version: 1 }
+spec:
+  description: Example 4, iteration 3, three models choosing a name with the owner and their session, all through MCP.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

@@ -1,0 +1,11 @@
+# Iteration 2's conversation: as examples-chat (conversation.yaml), new so that its members do not
+# receive iteration 1's messages, which a conversation keeps across jobs (FS-404).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-chat-2, version: 1 }
+spec:
+  description: Example 3, iteration 2, models choosing a name with aliases given by the job.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

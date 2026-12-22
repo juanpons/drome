@@ -1,0 +1,7 @@
+# What the spec checks and the behaviour tests need, pinned so CI and a session agree.
+# The Windows runner uses the host's Python; the Linux runner installs these into a venv per run.
+PyYAML==6.0.3
+jsonschema==4.26.0
+gherkin-official==42.0.1
+behave==1.3.3
+asyncssh==2.24.1

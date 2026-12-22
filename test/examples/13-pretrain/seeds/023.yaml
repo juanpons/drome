@@ -1,0 +1,25 @@
+# From test\examples\12-academia\pairs\024.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: backup-plan
+  version: 1
+spec:
+  nodes:
+  - name: backup
+    executes: agent
+    model: deepcoder-14b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Suggest a simple backup plan for a family's photos, in five short steps.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: backup
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.02
+    deadlineSeconds: 600

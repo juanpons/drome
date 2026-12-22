@@ -1,0 +1,42 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "unit-tests"]
+default-members = ["crates/*", "unit-tests"]
+
+[workspace.package]
+edition = "2024"
+version = "0.2.0"
+license = "Apache-2.0"
+
+[profile.release]
+debug = 1
+
+# SHA-256 is computed over every byte drome stores (an artifact of 16 GiB is hashed as it arrives),
+# and at opt-level 0 it runs at a fraction of its speed. The hashing crates are built optimised in
+# dev builds too; drome's own code stays at the dev profile's opt-level.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.digest]
+opt-level = 3
+
+[profile.dev.package.block-buffer]
+opt-level = 3
+
+[profile.dev.package.cpufeatures]
+opt-level = 3
+
+# Each start of drome compiles SCHEMA.yaml's validators. Their library first checks it against
+# JSON Schema's own meta-schema, which it compiles as it goes, and at opt-level 0 that is slow.
+# The three crates that this takes its time in are built optimised in dev builds too: the library
+# itself, which compiles and runs the checks;
+[profile.dev.package.jsonschema]
+opt-level = 3
+
+# the one that finds what each `$ref` and `$dynamicRef` names;
+[profile.dev.package.referencing]
+opt-level = 3
+
+# and the one that builds the regular expressions of its patterns.
+[profile.dev.package.regex-automata]
+opt-level = 3

@@ -1,0 +1,30 @@
+# The policy example 16's jobs run under: the examples' policy, plus the adoption cases of both
+# Models it trains (drome-train-model, "Before anything trains"): the ten held-out job Checks
+# (checks.yaml), margin 1. manifest-tiny has no version yet, so its first is compared with
+# nothing and goes to the owner; the cases judge its later versions. Questions wait a day.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: examples-train, version: 1 }
+spec:
+  notify: inbox
+  approvers: [ubuntu]
+  questions: { deadlineSeconds: 86400, onExpiry: fail }
+  adoption:
+    - kind: Model
+      name: qwen35-4b-jobs
+      margin: 1
+      cases: &cases
+        - { check: jobs-case-01 }
+        - { check: jobs-case-02 }
+        - { check: jobs-case-03 }
+        - { check: jobs-case-04 }
+        - { check: jobs-case-05 }
+        - { check: jobs-case-06 }
+        - { check: jobs-case-07 }
+        - { check: jobs-case-08 }
+        - { check: jobs-case-09 }
+        - { check: jobs-case-10 }
+    - kind: Model
+      name: manifest-tiny
+      margin: 1
+      cases: *cases

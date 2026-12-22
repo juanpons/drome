@@ -1,0 +1,22 @@
+apiVersion: drome/v0
+kind: Job
+metadata: { name: release-note, version: 1 }
+spec:
+  nodes:
+    - name: release-note
+      executes: agent
+      model: qwen35-4b-homelab
+      # The task has the node ask this session for two facts only the project holds (area 4.8):
+      # drome_end with class request, to session, and expects, the form the answer must take.
+      task: >-
+        Write a one-line release note for area 1.11 of drome, a workflow engine. The line must
+        name the area's title and the commit its specifications tag specs-1.11-v1 points to.
+        You do not know either: only the session that runs this job, which holds drome's
+        repository, knows them. Do not guess them. If you have not been given them, ask the
+        session: call drome_end with class request, to session, a reason saying you need the
+        commit tag specs-1.11-v1 points to and the title of area 1.11, and expects the JSON
+        Schema {"type": "object", "required": ["commit", "title"], "properties": {"commit":
+        {"type": "string"}, "title": {"type": "string"}}}. Once you have been given them,
+        answer with the release note alone, one line, using the commit and title exactly as
+        given.
+  budget: { costCapUsd: 0.01, deadlineSeconds: 900 }

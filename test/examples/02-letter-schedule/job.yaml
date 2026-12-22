@@ -1,0 +1,31 @@
+# Tutorial 2's job: the outside model writes a letter template and reads nothing private; the local
+# model fills it in from the customer's private record. The result is private because of what it
+# read, and keeps outside-provenance because of the template.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: reminder-letter, version: 1 }
+spec:
+  nodes:
+    - name: template
+      executes: agent
+      model: gpt-oss-20b-groq
+      budget: { maxTokens: 2000 }
+      task: >-
+        Write a short, polite payment reminder letter in English from "Oliveres Water Services" to
+        a customer whose invoice is overdue. Use these placeholders exactly where the customer's
+        details go, and no others: {{name}}, {{address}}, {{invoice}}, {{issued}}, {{due}},
+        {{amount_eur}}, {{days_overdue}}, {{account}}. Put no real or invented personal details in
+        it. Answer with the letter alone.
+    - name: letter
+      executes: agent
+      model: qwen35-4b-homelab
+      inputs:
+        - from: template
+        - dataset: customer-c0001
+      budget: { maxTokens: 2000 }
+      task: >-
+        You are given a letter template with placeholders in double braces, and a customer's
+        record as JSON. Replace every placeholder with the matching field of the record, and change
+        nothing else. Answer with the filled letter alone.
+  result: letter
+  budget: { costCapUsd: 0.02, deadlineSeconds: 900 }

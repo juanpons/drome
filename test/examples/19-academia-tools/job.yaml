@@ -1,0 +1,61 @@
+# Example 19's job: a tiny model made and tuned by academia's three tools, each node a program
+# node whose command is `drome-call` (area 10.5). The node names its inputs as the call's artifacts
+# with `--input` and publishes what the tool made with `--output`; the work runs in the Tool's own
+# unit, or at the Tool's endpoint, so a node needs no GPU and little memory. The same file runs
+# against the started Tools (tools-started.yaml) and against the endpoint ones (tools-endpoint.yaml).
+#
+# text:     `corpus` writes 20,000 different valid manifests as text from the seeds (seed 13).
+# examples: `corpus` writes 300 repair examples as JSON Lines from the same seeds (seed 14).
+# pretrain: `pretrain` learns a tokenizer and a small decoder from the text, 5M tokens in windows
+#           of 2,048, a checkpoint every 500 steps (example 15's sizes).
+# tune:     `train` fine-tunes pretrain's model with LoRA on the repair examples, two epochs.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: academia-tools, version: 1 }
+spec:
+  policy: examples
+  nodes:
+    - name: text
+      executes: program
+      program:
+        image: academia:0.8.0
+        command: [sh, -c, "cd /tmp && printf '%s' '{\"kind\": \"text\", \"manifests\": 20000, \"seed\": 13}' > args.json && drome-call --input seeds=tools19-seeds --output item corpus args.json"]
+      tools: [corpus]
+      inputs:
+        - { dataset: tools19-seeds }
+      resources: { maxRunSeconds: 2100, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: examples
+      executes: program
+      program:
+        image: academia:0.8.0
+        command: [sh, -c, "cd /tmp && printf '%s' '{\"kind\": \"repair\", \"examples\": 300, \"seed\": 14}' > args.json && drome-call --input seeds=tools19-seeds --output item corpus args.json"]
+      tools: [corpus]
+      inputs:
+        - { dataset: tools19-seeds }
+      resources: { maxRunSeconds: 2100, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: pretrain
+      executes: program
+      program:
+        image: academia:0.8.0
+        command: [sh, -c, "cd /tmp && printf '%s' '{\"tokens\": 5000000, \"seq_len\": 2048, \"batch\": 2, \"seed\": 13, \"checkpoint_every\": 500}' > args.json && drome-call --input text=text --output weights pretrain args.json"]
+      tools: [pretrain]
+      inputs:
+        - { from: text }
+      resources: { maxRunSeconds: 7500, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+    - name: tune
+      executes: program
+      program:
+        image: academia:0.8.0
+        command: [sh, -c, "cd /tmp && printf '%s' '{\"epochs\": 2, \"max_seq_len\": 2048, \"lr\": 0.001, \"targets\": \"q_proj,k_proj,v_proj,o_proj,gate_proj,up_proj,down_proj\"}' > args.json && drome-call --input model=pretrain --input examples=examples --output weights train args.json"]
+      tools: [train]
+      inputs:
+        - { from: pretrain }
+        - { from: examples }
+      resources: { maxRunSeconds: 3900, maxWaitSeconds: 600 }
+      output: { strength: executable, checks: [nonempty] }
+  result: tune
+  accepts: { checks: [nonempty] }
+  budget: { costCapUsd: 0.01, deadlineSeconds: 18000 }

@@ -1,0 +1,61 @@
+# From test\examples\12-academia\pairs\027.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: backup-plan-compared
+  version: 1
+spec:
+  nodes:
+  - name: gpt-oss-120b-groq
+    executes: agent
+    model: gpt-oss-120b-groq
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Suggest a simple backup plan for a family's photos, in five short steps.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: gpt-oss-20b-groq
+    executes: agent
+    model: gpt-oss-20b-groq
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Suggest a simple backup plan for a family's photos, in five short steps.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: qwen35-4b-homelab
+    executes: agent
+    model: qwen35-4b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Suggest a simple backup plan for a family's photos, in five short steps.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  - name: summary
+    executes: agent
+    model: ornith10-9b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Your inputs are answers from several models to this task: Suggest a simple
+      backup plan for a family''s photos, in five short steps. Say in a few lines
+      how they differ and which is best.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    inputs:
+    - from: gpt-oss-120b-groq
+    - from: gpt-oss-20b-groq
+    - from: qwen35-4b-homelab
+  result: summary
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.01
+    deadlineSeconds: 1800

@@ -1,0 +1,26 @@
+[package]
+name = "agora"
+description = "The agora: an MCP server that holds conversations, who joined them and their numbered messages, and knows nothing of drome"
+edition.workspace = true
+version = "0.2.0"
+license.workspace = true
+
+# One binary, `agora`, built by `cargo build -p agora` beside `drome`, where a drome that serves
+# looks for the agora it starts (FS-823); it depends on nothing of drome.
+[[bin]]
+name = "agora"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+hex = "0.4"
+humantime = "2"
+rand = "0.9"
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["full"] }
+
+[dev-dependencies]
+proptest = "1"
+tempfile = "3"

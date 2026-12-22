@@ -1,0 +1,11 @@
+# Example 4, iteration 2: a new Conversation, so that its members receive none of iteration 1's
+# messages (FS-404). Applied, joined and posted to through drome's MCP server alone (area 9.4).
+apiVersion: drome/v0
+kind: Conversation
+metadata: { name: examples-owner-2, version: 1 }
+spec:
+  description: Example 4, iteration 2, three models choosing a name with the owner and their session, all through MCP.
+  labels:
+    confidentiality: { level: public }
+    use: [outside-provenance]
+    integrity: trusted

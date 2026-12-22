@@ -1,0 +1,19 @@
+# Tutorial 2, the refusal: this job gives the private record to a model outside the trust boundary.
+# It names no policy, so drome puts the Policy `default` on it and refuses it at admission; no job
+# is created and nothing is sent.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: reminder-letter-refused, version: 1 }
+spec:
+  nodes:
+    - name: letter
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - dataset: customer-c0001
+      budget: { maxTokens: 2000 }
+      task: >-
+        Write a short, polite payment reminder letter in English from "Oliveres Water Services" to
+        the customer whose record you are given.
+  result: letter
+  budget: { costCapUsd: 0.01, deadlineSeconds: 600 }

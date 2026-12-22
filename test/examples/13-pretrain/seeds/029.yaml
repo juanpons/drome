@@ -1,0 +1,25 @@
+# From test\examples\12-academia\pairs\031.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: explain-dns
+  version: 1
+spec:
+  nodes:
+  - name: explain
+    executes: agent
+    model: deepcoder-14b-pc
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Explain what DNS does in three sentences, for someone who is not technical.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: explain
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.05
+    deadlineSeconds: 900

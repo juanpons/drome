@@ -1,0 +1,15 @@
+# Qwen3-4B-Instruct-2507 on nscale through Hugging Face's inference router, outside, key in the
+# Secret `huggingface` (example 06, 2026-10-27), in place of qwen25-coder-3b-hf, whose provider
+# serves no tool calls; price nscale's as the router lists it. Approved 2026-10-27 (digest
+# sha256:0bd3bcbc…). Hello job j2107b188c2ad accepted, 1.9 s, $0.0000078.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen3-4b-hf, version: 1 }
+spec:
+  endpoint: https://router.huggingface.co/v1
+  model: Qwen/Qwen3-4B-Instruct-2507:nscale
+  credential: huggingface
+  outside: true
+  contextWindow: 262144
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.01, outputPerMTok: 0.03 }

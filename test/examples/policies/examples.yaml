@@ -1,0 +1,12 @@
+# The policy every example job runs under.
+# Version 2 (2026-10-20) notifies through the inbox, drome's own channel (area 4.6), in place of
+# version 1's placeholder Tool notify-none, and names the owner, `ubuntu` on homelab, as approver,
+# so the inbox shows the owner every question an example raises. Once area 8.3 is built, the base
+# policy gives both, and this policy can go.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: examples, version: 2 }
+spec:
+  notify: inbox
+  approvers: [ubuntu]
+  questions: { deadlineSeconds: 600, onExpiry: fail }

@@ -1,0 +1,19 @@
+# Qwen2.5-Coder-3B-Instruct through Hugging Face's inference router, outside, key in the Secret
+# `huggingface` (example 06, 2026-10-26); price nscale's as the router lists it. Approved
+# 2026-10-26 (digest sha256:4b433df6…). Hello job j9fb08554fbde failed `policy`: the account has
+# no inference credits. With credits, j3d32ba5fc303 failed `policy`: the provider refuses the
+# tool choice `auto` drome always sends an agent (F19). Not used; qwen3-4b-hf took its place.
+# Version 2 (2026-10-28, fixes-7): `toolCalls: false`, so it is sent no tools and serves only nodes
+# that answer in text (FS-510). Approved by the owner (sha256:764eaa29…); hello j9a357cf20287 accepted.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: qwen25-coder-3b-hf, version: 2 }
+spec:
+  endpoint: https://router.huggingface.co/v1
+  model: Qwen/Qwen2.5-Coder-3B-Instruct
+  credential: huggingface
+  outside: true
+  toolCalls: false
+  contextWindow: 32768
+  timeoutSeconds: 120
+  price: { inputPerMTok: 0.01, outputPerMTok: 0.03 }

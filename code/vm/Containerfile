@@ -1,0 +1,27 @@
+# drome's VM image, drome-vm:<drome's version> (ARCHITECTURE.md, "drome's API, from area 1.15"): the
+# image of every VM sandbox's unit, with QEMU, an ssh client and the driver. Built with no image
+# builder by build.py, which carries out these instructions with ctr itself,
+# and imports the result into containerd's namespace `drome`:
+#
+#     python3 code/vm/build.py            # from the repository's root, the build context
+#
+# Everything up to the last RUN is one layer, kept between builds while none of it changes; the
+# driver, copied after it, is a small layer of its own. Every layer is stored compressed with zstd.
+#
+# What is downloaded: ubuntu:24.04 from Docker Hub, pinned by its digest, and Ubuntu's own archive
+# for QEMU, OpenSSH's client and Python.
+
+FROM docker.io/library/ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV LANG=C.UTF-8
+ENV PATH=/run/drome/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# QEMU for x86-64 alone, its firmware, an ssh client, and Python with its standard library for the
+# driver; nothing else.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils openssh-client python3 ca-certificates \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+
+COPY code/vm/driver.py /usr/local/lib/drome-vm/driver.py

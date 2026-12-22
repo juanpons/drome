@@ -1,0 +1,31 @@
+{
+ "id": "uc1r3-case-01",
+ "draft": 1,
+ "source": "openwrt_luci-002660.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "I changed my router's LAN address in the web UI and lost access. How do I change the LAN IP to 192.168.2.1 from an SSH session so it sticks?"
+  }
+ ],
+ "expect": "Sets network.lan.ipaddr with uci, commits the network config and restarts the network service. It also says the client has to be reconnected, or moved onto the new subnet, to reach the router afterwards.",
+ "must": [
+  [
+   "network.lan.ipaddr"
+  ],
+  [
+   "uci commit network",
+   "uci commit"
+  ],
+  [
+   "network restart",
+   "service network restart",
+   "network reload"
+  ]
+ ],
+ "reference": "Run: uci set network.lan.ipaddr='192.168.2.1'; uci commit network; service network restart. Then renew the client's address or reconnect it so it is in 192.168.2.x, and open the router at the new IP. Using CIDR form such as '192.168.2.1/24' also works."
+}

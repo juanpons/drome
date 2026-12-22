@@ -1,0 +1,32 @@
+{
+ "id": "uc1r3-case-09",
+ "draft": 15,
+ "source": "openwrt_luci-005516.txt",
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are the assistant built into an OpenWrt 25.12 router. Answer its user's questions about configuring it."
+  },
+  {
+   "role": "user",
+   "content": "How can I set up a guest Wi-Fi on my router that is separate from my main network?"
+  }
+ ],
+ "expect": "Adds a second SSID (a wifi-iface) attached to its own new network interface. That interface needs its own subnet, DHCP and a separate firewall zone, so guests are isolated from the LAN.",
+ "must": [
+  [
+   "wifi-iface"
+  ],
+  [
+   "option network"
+  ],
+  [
+   "config zone",
+   "zone"
+  ],
+  [
+   "ssid"
+  ]
+ ],
+ "reference": "Add another wifi-iface in /etc/config/wireless with its own ssid and option network 'guest'. Create a 'guest' interface with a static IP, a DHCP section for it, and a firewall zone for guest. Allow only DHCP and DNS to the router, and forward guest to wan only."
+}

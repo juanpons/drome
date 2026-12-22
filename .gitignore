@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+__pycache__/
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+
+# Cargo's build output, and the behave reports a test run writes
+target/
+/reports/
+
+# Local resource inventory - describes the home network, never committed
+tools/RESOURCES.md
+
+# Derived code-graph artifacts - regenerated, never committed
+graph.json
+graph.html
+GRAPH_REPORT.md
+.graphify/
+
+# A session's own Claude Code settings, local to its clone
+.claude/settings.local.json

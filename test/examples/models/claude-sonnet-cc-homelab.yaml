@@ -1,0 +1,16 @@
+# Claude Sonnet through Claude Code on homelab (area 1.11), as claude-haiku-cc-homelab: drome runs
+# `claude -p` once per request with the owner's subscription login in <state>/claude-code/
+# (FS-534), Claude Code 2.1.316 as measured (FS-539). No credential (FS-531). Outside, since
+# Anthropic serves it; price 0, the subscription's marginal cost (FS-540). Added for UC1 at the
+# owner's word, 2026-11-06; a longer timeout than Haiku's, for inputs of about 60 KB.
+apiVersion: drome/v0
+kind: Model
+metadata: { name: claude-sonnet-cc-homelab, version: 1 }
+spec:
+  endpoint: "claude-code:"
+  model: sonnet
+  claudeCode: { version: "2.1.316" }
+  outside: true
+  contextWindow: 200000
+  timeoutSeconds: 600
+  price: { inputPerMTok: 0, outputPerMTok: 0 }

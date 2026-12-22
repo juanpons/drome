@@ -1,0 +1,51 @@
+# Example 3, iteration 5 (2026-10-24): iteration 4's job (job-wait.yaml) with the owner's stricter
+# rule for when a member is done. In iteration 4, "not before a post from each of the others" was
+# met by the three proposals alone, and gpt-oss answered before anyone agreed. Now a member answers
+# only when every member, itself included, has posted agreement with the same name, or after its
+# fifth post. In its own Conversation, examples-chat-5. Applied with drome's CLI over ssh.
+# Run on 2026-10-24 with `maxTokens: 2000` on every member (runs/2026-10-24-agree.md); since then,
+# by the owner's decision, only the local models declare it, and the Groq model keeps its own.
+apiVersion: drome/v0
+kind: Job
+metadata: { name: chat-name-agree, version: 1 }
+spec:
+  nodes:
+    - name: gpt-oss-120b-groq
+      executes: agent
+      model: gpt-oss-120b-groq
+      agora: [examples-chat-5]
+      task: &task >-
+        You and the other members of the conversation must agree on one name for a home server
+        that runs local language models. You talk with them only through the tool drome_post;
+        drome signs your posts, and their posts reach you in your later requests, each signed
+        with its poster's name. First post one name you propose, with a reason in one sentence.
+        Then call drome_wait to wait for the others' posts, and post again to agree with a name
+        or argue for one, five posts at most in all. Call drome_wait whenever you are waiting to
+        hear from someone. Do not give your answer until every member, you included, has posted
+        that they agree with the same name, or until you have made your fifth post. Then answer
+        with the name the group chose, who proposed it, and who agreed to it.
+    - name: qwen35-4b-homelab
+      executes: agent
+      model: qwen35-4b-homelab
+      agora: [examples-chat-5]
+      budget: { maxTokens: 2000 }
+      task: *task
+    - name: gemma4-12b-pc
+      executes: agent
+      model: gemma4-12b-pc
+      agora: [examples-chat-5]
+      budget: { maxTokens: 2000 }
+      task: *task
+    - name: outcome
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: gpt-oss-120b-groq }
+        - { from: qwen35-4b-homelab }
+        - { from: gemma4-12b-pc }
+      task: >-
+        Your inputs are the final answers of three models that had to agree on one name for a
+        home server, one from each node named in them. Say in one line whether they agreed, then
+        give each model's name choice in a list under its node's name. Add nothing else.
+  result: outcome
+  budget: { costCapUsd: 0.01, deadlineSeconds: 1800 }

@@ -1,0 +1,33 @@
+# From test\examples\12-academia\pairs\063.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: bash-disk
+  version: 1
+spec:
+  nodes:
+  - name: answer
+    executes: agent
+    model: qwen38-27b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Write one shell command that lists the ten largest directories under /var.
+      Answer with the command alone.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+    recovery:
+      capability:
+        pool:
+        - qwen38-27b-homelab
+        - devstral2-24b-homelab
+        - ornith10-9b-homelab
+        maxEscalations: 2
+  result: answer
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.1
+    deadlineSeconds: 1800

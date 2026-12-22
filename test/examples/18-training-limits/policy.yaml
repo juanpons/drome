@@ -1,0 +1,62 @@
+# UC1 run 3 (2026-11-16): company A's policy for this run, made new rather than changing run 2's
+# `uc1`. Version 1 held what the cases job needed; version 2 adds the trained Model's adoption
+# cases (drome-train-model, step 6) and uc1r3-assistant, which writes the R&D pairs, to the
+# private placement.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: uc1r3, version: 5 }
+spec:
+  # Company A's R&D documents (openwrt-rnd, private to company-a) go only to LAN models.
+  placement:
+    - confidentiality: private
+      models: [uc1r3-assistant, qwen35-4b-homelab, qwen38-27b-homelab]
+  approvers: [ubuntu]
+  notify: inbox
+  questions: { deadlineSeconds: 86400, onExpiry: fail }
+  # program nodes may wait up to two hours for a unit (run 1's no-resource-wait)
+  resourceWaitSeconds: 7200
+  # A trained version is put to the owner only if it passes at least one held-out case more than
+  # the version before it; the 9 cases, one Check each (a Check runs at most 600 s), judged by a program
+  # (the owner's choice). v3: v2 named the one Check uc1r3-cases-program.
+  # v5 (iteration 6, 2026-11-19): the 4B on all 20 cases, the first 9 and the 11 new, each case with its
+  # looked-up sheet in the system prompt (uc1r3-case1-NN, uc1r3-case2-NN), so both versions are judged with
+  # the sheet; each Check reads a uci command as its file line (case v3, case2 v1).
+  adoption:
+    - kind: Model
+      name: uc1r3-assistant
+      margin: 1
+      cases:
+        - { check: uc1r3-case-01 }
+        - { check: uc1r3-case-02 }
+        - { check: uc1r3-case-03 }
+        - { check: uc1r3-case-04 }
+        - { check: uc1r3-case-05 }
+        - { check: uc1r3-case-06 }
+        - { check: uc1r3-case-07 }
+        - { check: uc1r3-case-08 }
+        - { check: uc1r3-case-09 }
+        - { check: uc1r3-case2-01 }
+        - { check: uc1r3-case2-02 }
+        - { check: uc1r3-case2-03 }
+        - { check: uc1r3-case2-04 }
+        - { check: uc1r3-case2-05 }
+        - { check: uc1r3-case2-06 }
+        - { check: uc1r3-case2-07 }
+        - { check: uc1r3-case2-08 }
+        - { check: uc1r3-case2-09 }
+        - { check: uc1r3-case2-10 }
+        - { check: uc1r3-case2-11 }
+    # v4 (iteration 3, 2026-11-17): the 9B base, a Model of its own, on the same cases and margin.
+    - kind: Model
+      name: uc1r3-assistant-9b
+      margin: 1
+      cases:
+        - { check: uc1r3-case-01 }
+        - { check: uc1r3-case-02 }
+        - { check: uc1r3-case-03 }
+        - { check: uc1r3-case-04 }
+        - { check: uc1r3-case-05 }
+        - { check: uc1r3-case-06 }
+        - { check: uc1r3-case-07 }
+        - { check: uc1r3-case-08 }
+        - { check: uc1r3-case-09 }

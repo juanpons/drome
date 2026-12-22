@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\086.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: sql-count
+  version: 1
+spec:
+  nodes:
+  - name: sql
+    executes: agent
+    model: devstral2-24b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: Write a SQL query that counts the rows of the table orders per day of its
+      column created_at.
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: sql
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.1
+    deadlineSeconds: 600

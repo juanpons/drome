@@ -1,0 +1,11 @@
+apiVersion: drome/v0
+kind: Job
+metadata: { name: home-server-tip, version: 1 }
+spec:
+  nodes:
+    - name: tip
+      executes: agent
+      model: gemma4-12b-pc
+      task: Give one practical tip for keeping a home server healthy, in one sentence.
+  result: tip
+  budget: { costCapUsd: 0.01, deadlineSeconds: 600 }

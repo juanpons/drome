@@ -1,0 +1,26 @@
+# From test\examples\12-academia\pairs\038.json
+apiVersion: drome/v0
+kind: Job
+metadata:
+  name: shopping-list
+  version: 1
+spec:
+  nodes:
+  - name: shopping
+    executes: agent
+    model: ornith10-9b-homelab
+    instructions: You are a language model working in a drome job. Answer plainly,
+      in English.
+    task: 'Turn this recipe into a shopping list grouped by aisle: pancakes for four
+      people.'
+    output:
+      strength: executable
+      checks:
+      - nonempty
+  result: shopping
+  accepts:
+    checks:
+    - nonempty
+  budget:
+    costCapUsd: 0.01
+    deadlineSeconds: 1800

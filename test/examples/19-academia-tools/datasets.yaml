@@ -1,0 +1,7 @@
+# Example 19's one Dataset: the 103 valid Job manifests of example 13's seeds/, which academia's
+# `corpus` tool writes its text and its repair examples from. Public: they are this repository's.
+apiVersion: drome/v0
+kind: Dataset
+metadata: { name: tools19-seeds, version: 1 }
+spec:
+  labels: { confidentiality: { level: public }, use: [], integrity: trusted }

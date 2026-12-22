@@ -1,0 +1,27 @@
+# The policy example 12's jobs run under: the examples' policy (policies/examples.yaml), plus the
+# adoption cases of the Model qwen35-4b-academia (FS-327 to FS-329). A registration of a new version
+# is run beside the current one on the ten held-out manifest Checks (checks.yaml), and reaches the
+# owner only if it passes at least one more of them; the owner's question shows both versions'
+# results on each (FS-328). Questions wait a day, since a registration waits for the owner.
+apiVersion: drome/v0
+kind: Policy
+metadata: { name: examples-academia, version: 1 }
+spec:
+  notify: inbox
+  approvers: [ubuntu]
+  questions: { deadlineSeconds: 86400, onExpiry: fail }
+  adoption:
+    - kind: Model
+      name: qwen35-4b-academia
+      margin: 1
+      cases:
+        - { check: manifest-case-01 }
+        - { check: manifest-case-02 }
+        - { check: manifest-case-03 }
+        - { check: manifest-case-04 }
+        - { check: manifest-case-05 }
+        - { check: manifest-case-06 }
+        - { check: manifest-case-07 }
+        - { check: manifest-case-08 }
+        - { check: manifest-case-09 }
+        - { check: manifest-case-10 }

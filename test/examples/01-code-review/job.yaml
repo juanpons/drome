@@ -1,0 +1,41 @@
+# Tutorial 1's job: inkling2-mini-homelab writes parse_duration, checked by duration-tests; on a
+# failed check the node escalates once to qwen3-coder-30b-openrouter; gpt-oss-20b-groq then reviews
+# the code that passed, and its review is the result. maxTokens bounds every answer of `code`.
+# Run as version 2 on 2026-12-07 (job j67a967116740, discharged, with the longer Check of that day).
+apiVersion: drome/v0
+kind: Job
+metadata: { name: parse-duration-reviewed, version: 1 }
+spec:
+  nodes:
+    - name: code
+      executes: agent
+      model: inkling2-mini-homelab
+      output: { checks: [duration-tests], strength: executable }
+      recovery:
+        capability:
+          pool: [inkling2-mini-homelab, qwen3-coder-30b-openrouter]
+          maxEscalations: 1
+        seeFailure: true
+      budget: { maxTokens: 8000 }
+      task: >-
+        Write a Python function parse_duration(text) that returns a duration in whole seconds, as
+        an int. The text is one or more parts with no spaces between them, each a non-negative
+        integer in decimal digits followed by a unit: d (86400 seconds), h (3600), m (60) or s
+        (1). Units must come in that order, d before h before m before s, each at most once, and
+        only in lower case; a number may have leading zeros and may be larger than its unit's
+        usual range, so "90m" is 5400. Examples: "45s" is 45, "1h30m" is 5400, "2d" is 172800,
+        "1d2h3m4s" is 93784. For any other text, including the empty string, a part with no
+        number or no unit, a unit out of order or repeated, a sign, a decimal point, a space or an
+        upper-case unit, raise ValueError. Use only the standard library. Answer with the code
+        alone, in one fenced Python block: no explanation and no tests.
+    - name: review
+      executes: agent
+      model: gpt-oss-20b-groq
+      inputs:
+        - { from: code }
+      task: >-
+        Review the Python function you are given, which has already passed its test suite. Point
+        out any bugs, unhandled edge cases, unclear or risky parts of the implementation, and
+        style issues. Be concise.
+  result: review
+  budget: { costCapUsd: 0.10, deadlineSeconds: 3600 }

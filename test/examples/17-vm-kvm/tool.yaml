@@ -1,0 +1,19 @@
+# UC1's stock OpenWrt 25.12.6 image in drome's VM sandbox, with KVM, at its own fixed LAN address.
+# The disk is the item's digest: the SHA-256 of the gunzipped image.
+apiVersion: drome/v0
+kind: Tool
+metadata: { name: uc1-vm, version: 1 }
+spec:
+  class: sandbox
+  description: >-
+    UC1's OpenWrt 25.12.6 router as a VM. Call it with {"action": "boot"} first; then
+    {"action": "vm", "command": "<a shell command>"} runs the command on the router over ssh as root.
+  source:
+    confidentiality: { level: public }
+    use: []
+    integrity: trusted
+  vm:
+    disk: 27d6a99117a6d9c2a8eedbfda0f8baa7a3149f7ddfa168f4bb0ae13815130162
+    ports: [22]
+    kvm: true
+    address: 192.168.1.1
