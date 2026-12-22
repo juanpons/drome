@@ -12054,6 +12054,13 @@ Two findings came out of that run:
 - **homelab does not trust Gitea's certificate.** The take there ran with `SSL_CERT_FILE`
   naming it.
 
+**Since 2026-12-22 the pin names a public registry**, academia having been published. Its five lines
+are `version`, `image`, `registry`, `cuda_image` and `cuda_registry`: the archives' addresses and
+sums are gone, as the image's digest covers every byte (FS-957, FS-958). The suite fetches
+`registry` with `ctr content fetch`, with no account and nothing unpacked, checks the digest, and
+gives the image `image`'s reference. No machine needs Gitea or its certificate for it. The
+scenarios take `small-image` from a registry of their own on 127.0.0.1 (support/pins.py).
+
 ## The trust boundary and the session's surface, for batch fixes-20
 
 What batch fixes-20 needs, specified before its test session (issues #361, #372 to #377, #379 and

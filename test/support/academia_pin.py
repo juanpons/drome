@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-"""The academia drome's suite runs: the image `tools/academia.pin` names, taken by its sum and its
-digest (FUNCTIONAL-SPECS.md, FS-957 and FS-958; area 12.3).
+"""The academia drome's suite runs: the image `tools/academia.pin` names, taken from the registry by
+its digest (FUNCTIONAL-SPECS.md, FS-957 and FS-958; area 12.3).
 
 - **The pin** is `tools/academia.pin`, lines of `key=value`, a line that begins with `#` being a
   comment; `DROME_ACADEMIA_PIN` names another file in its place, for tests alone (FS-958).
@@ -9,12 +9,14 @@ digest (FUNCTIONAL-SPECS.md, FS-957 and FS-958; area 12.3).
   Otherwise it is the pin's `image`, `academia:<version>@sha256:<digest>`, in the namespace
   `DROME_ACADEMIA_NAMESPACE`, or `drome` (the former for tests alone).
 - **Taking academia** (take()): where the namespace holds no image of the pin's reference with the
-  pin's digest, the pin's `archive` is downloaded, its SHA-256 checked against `archive_sha256`,
-  imported with `ctr images import --no-unpack`, and the imported image's digest checked against
-  the one `image` gives. A sum or a digest that differs raises Stop, naming the pin's key and both
-  values, and leaves no image of that reference in the namespace. One take at a time across the
-  parallel workers, by a lock in the user's test cache (~/.cache/drome-test), where the archive is
-  downloaded and removed once imported.
+  pin's digest, the pin's `registry` is fetched with `ctr content fetch`, which needs no account
+  and unpacks nothing, its digest checked against the one `image` gives, and the image given
+  `image`'s name in place of the registry's. A digest that differs, or an image that cannot be
+  fetched, raises Stop, naming the pin's key and its values, and leaves no image of that reference
+  in the namespace. One take at a time across the parallel workers, by a lock in the user's test
+  cache (~/.cache/drome-test).
+- **A registry on this host** (127.0.0.1 or localhost), as the tests' is, is spoken to over plain
+  HTTP; any other over HTTPS.
 - **When**: run_parallel.py takes academia before it starts any worker, and a Stop ends the run
   there, before any scenario runs. A behave run on its own takes it at the first scenario that
   asks for the academia image (support/academia.py, image()); a Stop then fails that scenario and
@@ -26,28 +28,24 @@ digest (FUNCTIONAL-SPECS.md, FS-957 and FS-958; area 12.3).
 
 Standard library only, as run_parallel.py, which runs it, is.
 """
-import hashlib
 import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = ROOT / "tools" / "academia.pin"
-KEYS = ("version", "image", "archive", "archive_sha256", "cuda_image", "cuda_archive",
-        "cuda_archive_sha256")
+KEYS = ("version", "image", "registry", "cuda_image", "cuda_registry")
 NAMESPACE = "drome"
 IMAGE_ENV = "DROME_ACADEMIA_IMAGE"
 PIN_ENV = "DROME_ACADEMIA_PIN"
 NAMESPACE_ENV = "DROME_ACADEMIA_NAMESPACE"
 REF = re.compile(r"^(?P<name>[^@\s]+)@(?P<digest>sha256:[0-9a-f]{64})$")
-CHUNK = 1 << 20
-DOWNLOAD_WAIT = 3600
-IMPORT_WAIT = 3600
+LOCAL = ("127.0.0.1", "localhost")
+PLATFORM = "linux/amd64"
+FETCH_WAIT = 3600
 
 
 class Stop(Exception):
@@ -133,20 +131,20 @@ def remove(name, ns):
         ctr(ns, "images", "rm", "--sync", ref, check=False)
 
 
-def download(url, dest):
-    """`url` written to `dest`: its SHA-256."""
-    h = hashlib.sha256()
+def fetch(address, ns):
+    """The image at `address`, `<host>/<path>:<tag>`, fetched into the namespace `ns` under that name,
+    with nothing unpacked: its digest."""
+    plain = ["--plain-http"] if address.split("/", 1)[0].split(":", 1)[0] in LOCAL else []
     try:
-        with urllib.request.urlopen(url, timeout=DOWNLOAD_WAIT) as r, open(dest, "wb") as f:
-            while True:
-                block = r.read(CHUNK)
-                if not block:
-                    break
-                h.update(block)
-                f.write(block)
-    except OSError as e:
-        raise Stop(f"the pin's archive {url} cannot be downloaded: {e}") from None
-    return h.hexdigest()
+        r = ctr(ns, "content", "fetch", "--platform", PLATFORM, *plain, address, timeout=FETCH_WAIT,
+                check=False)
+    except subprocess.TimeoutExpired:
+        raise Stop(f"registry: the pin gives {address}, which was not fetched within {FETCH_WAIT} s") from None
+    got = images(ns).get(address)
+    if r.returncode != 0 or not got:
+        raise Stop(f"registry: the pin gives {address}, which cannot be fetched: "
+                   f"{(r.stderr or r.stdout).strip()[-500:]}")
+    return got
 
 
 class locked:
@@ -170,13 +168,9 @@ def cache():
     return base
 
 
-def work_dir():
-    return Path(tempfile.mkdtemp(prefix="academia-pin-", dir=cache()))
-
-
 def take(path=None, ns=None, say=None):
     """academia taken from the pin at `path` into the namespace `ns`, as FS-958 says: (the image's
-    name, its digest, whether the archive was downloaded). Raises Stop."""
+    name, its digest, whether it was fetched). Raises Stop."""
     path = Path(path or pin_path())
     ns = ns or namespace()
     say = say or (lambda m: None)
@@ -188,29 +182,20 @@ def take(path=None, ns=None, say=None):
     with locked():
         if held(name, digest, ns):
             return name, digest, False
-        work = work_dir()
+        address = pin["registry"]
         try:
-            archive = work / "archive.tar"
-            say(f"downloading {pin['archive']}")
-            got = download(pin["archive"], archive)
-            want = pin["archive_sha256"].lower()
-            if got != want:
-                raise Stop(f"archive_sha256: the pin gives {want}, the archive downloaded from "
-                           f"{pin['archive']} is {got}")
-            say(f"importing {name} into the namespace {ns}")
-            ctr(ns, "images", "import", "--no-unpack", str(archive), timeout=IMPORT_WAIT)
-            now = found(name, images(ns))
-            if not now:
-                raise Stop(f"image: the pin gives {pin['image']}, and its archive held no image "
-                           f"{name}, so its digest is none, not {digest}")
-            wrong = [d for _, d in now if d != digest]
-            if wrong:
-                remove(name, ns)
-                raise Stop(f"image: the pin gives the digest {digest}, the image imported from "
-                           f"its archive has {wrong[0]}")
-            return name, digest, True
-        finally:
-            shutil.rmtree(work, ignore_errors=True)
+            say(f"fetching {address}")
+            got = fetch(address, ns)
+            if got != digest:
+                raise Stop(f"image: the pin gives the digest {digest}, the image fetched from "
+                           f"{address} has {got}")
+            ctr(ns, "images", "tag", "--force", address, name)
+            ctr(ns, "images", "rm", address)
+        except Stop:
+            for ref in (address, name):
+                remove(ref, ns)
+            raise
+        return name, digest, True
 
 
 def image_name():

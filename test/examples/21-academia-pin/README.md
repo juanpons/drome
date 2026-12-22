@@ -20,10 +20,11 @@ tool check` on the pinned image must write no `fail` (FS-803).
 ## Running it
 
 On homelab, with drome built from `main` and running as `drome.service`, from a checkout's root.
-The take needs `SSL_CERT_FILE` naming Gitea's certificate, which homelab does not trust:
+The run of 2026-12-03 took academia from Gitea and needed `SSL_CERT_FILE` naming its certificate.
+Since 2026-12-22 the pin names a public registry, and the take needs neither:
 
 ```bash
-SSL_CERT_FILE=gitea.pem DROME_ACADEMIA_PIN=tools/academia.pin python3 test/support/academia_pin.py
+DROME_ACADEMIA_PIN=tools/academia.pin python3 test/support/academia_pin.py
 cd test/examples/21-academia-pin
 sudo ctr -n drome run --rm --mount type=bind,src=$PWD/../../fixtures/tiny-llama,dst=/in,options=rbind:ro --mount type=bind,src=$HOME/pin-close,dst=/out,options=rbind:rw academia:0.10.0 pin-close-pack academia pack /in /out/tiny.tar
 drome apply datasets.yaml

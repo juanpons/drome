@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """academia taken by its pin (BEHAVIOUR-SPECS.md, 12.3; FS-957 to FS-960): drome names the academia it
-uses in tools/academia.pin, the suite takes that release's image by its sum and its digest, the lock
+uses in tools/academia.pin, the suite takes that release's image by its digest from the registry, the lock
 lets the release's pull request move the pin, and drome's repository holds no academia of its own.
 
 How each scenario is set up, and what its words are read as, is support/pins.py's docstring; how the
@@ -90,19 +90,21 @@ def suite_runs_pin(context, key, namespace):
 # --- BS-951, BS-952: the suite takes academia from its pin
 
 
-@given('a pin naming the archive of "{image:Name}" with its true sum and digest')
+@given('a pin naming "{image:Name}" in a test registry with its true digest')
 def pin_true(context, image):
     check_small(image)
     pins.pin_copy(context.world)
 
 
-@given('a pin naming the archive of "{image:Name}" with its "{key:Name}" changed')
-def pin_key_changed(context, image, key):
+@given('a pin naming "{image:Name}" in a test registry with its "{key:Name}" naming an image it lacks')
+def pin_names_absent(context, image, key):
     check_small(image)
+    if key != "registry":
+        raise AssertionError(f"the step changes the image registry names, not {key}")
     pins.pin_copy(context.world, key)
 
 
-@given('a pin naming the archive of "{image:Name}" with the digest of its "{key:Name}" changed')
+@given('a pin naming "{image:Name}" in a test registry with the digest of its "{key:Name}" changed')
 def pin_digest_changed(context, image, key):
     check_small(image)
     if key != "image":
@@ -124,7 +126,7 @@ def takes_into_empty(context):
     pins.take(w)
 
 
-@given('the suite has taken academia from a pin naming the archive of "{image:Name}" into an empty namespace')
+@given('the suite has taken academia from a pin naming "{image:Name}" in a test registry into an empty namespace')
 def has_taken(context, image):
     w = context.world
     check_small(image)
@@ -163,14 +165,14 @@ def stops_problems(w, key, values):
     return [f"{p} ({pins.said(got)})" for p in problems[:1]] + problems[1:]
 
 
-@then('it stops naming "{key:Name}" and both sums, and the namespace holds no image of that reference')
-def stops_naming_sums(context, key):
+@then('it stops naming "{key:Name}" and its address, and the namespace holds no image of that reference')
+def stops_naming_address(context, key):
     w = context.world
     p = pins.the_pin(w)
-    if key != "archive_sha256":
-        raise AssertionError(f"the sums are archive_sha256's, not {key}'s")
-    no_problems("taking academia from a pin whose archive_sha256 differs",
-                stops_problems(w, key, [p["values"]["archive_sha256"], p["true"]["archive_sha256"]]))
+    if key != "registry":
+        raise AssertionError(f"the address is registry's, not {key}'s")
+    no_problems("taking academia from a pin whose registry holds no such image",
+                stops_problems(w, key, [p["values"]["registry"]]))
 
 
 @then('it stops naming "{key:Name}" and both digests, and the namespace holds no image of that reference')
@@ -190,7 +192,7 @@ def nothing_downloaded(context, image):
     got = pins.last_take(w)
     problems = []
     if got["gets"]:
-        problems.append(f"the archive was downloaded {got['gets']} times")
+        problems.append(f"the registry had {got['gets']} requests")
     if got["status"] != 0:
         problems.append(f"it stopped: {pins.said(got)}")
     no_problems("taking academia from that pin again", problems + pins.holds_problems(w))

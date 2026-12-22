@@ -10964,37 +10964,37 @@ Feature: A node that appends its inputs
 ### 12.3 academia taken by its pin
 
 Exercises FS-957 to FS-960. "The pin" is `tools/academia.pin`. `small-image` is a test image of a
-few files, kept as a `ctr` archive among the fixtures, with its SHA-256 and its digest; a pin
-naming it is a copy of the pin whose `archive` is that file's address.
+few files, kept as an archive among the fixtures, with its digest, and held by a test registry; a pin
+naming it is a copy of the pin whose `registry` is its address there.
 
 ```gherkin
 @area-12.3
 Feature: academia taken by its pin
-  drome names the academia it uses in one file, takes that release's image by its sum and its
-  digest, lets the release's pull request move it, and holds no academia of its own.
+  drome names the academia it uses in one file, takes that release's image by its digest from the
+  registry, lets the release's pull request move it, and holds no academia of its own.
 
   @BS-950 @FS-957
   Scenario: The pin names a release, and the suite runs it
     When the pin is read
-    Then it names "version", "image", "archive", "archive_sha256", "cuda_image", "cuda_archive" and "cuda_archive_sha256", each once
+    Then it names "version", "image", "registry", "cuda_image" and "cuda_registry", each once
     And its "image" is "academia:" and its "version", with a digest
     And the academia image the suite runs is the pin's "image", with its digest, in the namespace "drome"
 
   @BS-951 @FS-958
-  Scenario Outline: The suite takes academia from its pin, by its sum and its digest
-    Given a pin naming the archive of "small-image" <changed>
+  Scenario Outline: The suite takes academia from its pin, by its digest
+    Given a pin naming "small-image" in a test registry <changed>
     When the suite takes academia from it into an empty namespace
     Then <outcome>
 
     Examples:
-      | changed                                | outcome                                                                                              |
-      | with its true sum and digest           | the namespace holds "small-image" with the pin's digest                                              |
-      | with its "archive_sha256" changed      | it stops naming "archive_sha256" and both sums, and the namespace holds no image of that reference  |
-      | with the digest of its "image" changed | it stops naming "image" and both digests, and the namespace holds no image of that reference        |
+      | changed                                      | outcome                                                                                        |
+      | with its true digest                         | the namespace holds "small-image" with the pin's digest                                        |
+      | with its "registry" naming an image it lacks | it stops naming "registry" and its address, and the namespace holds no image of that reference |
+      | with the digest of its "image" changed       | it stops naming "image" and both digests, and the namespace holds no image of that reference   |
 
   @BS-952 @FS-958
   Scenario: An image the namespace holds is not downloaded again
-    Given the suite has taken academia from a pin naming the archive of "small-image" into an empty namespace
+    Given the suite has taken academia from a pin naming "small-image" in a test registry into an empty namespace
     When it takes academia from that pin again
     Then nothing is downloaded, and the namespace holds "small-image" with the pin's digest
 
@@ -12664,9 +12664,9 @@ in the scenarios.
 - a node called "…" and was answered
 - a node whose output contract is the Check "…" emits "…"
 - a node whose output contract is the Check "…" emits "…"a\"…"
-- a pin naming the archive of "…" with its "…" changed
-- a pin naming the archive of "…" with its true sum and digest
-- a pin naming the archive of "…" with the digest of its "…" changed
+- a pin naming "…" in a test registry with its "…" naming an image it lacks
+- a pin naming "…" in a test registry with its true digest
+- a pin naming "…" in a test registry with the digest of its "…" changed
 - a policy that declares no resource wait
 - a policy whose channels let content of "…" confidentiality alone be sent to "…"
 - a program node "…" declaring the output "…"
@@ -13163,7 +13163,7 @@ in the scenarios.
 - the stock image, the OpenWrt image unchanged, whose LAN is fixed at "…", is an item of "…"
 - the store of "…" holds the artifact "…", which the owner may read, and no artifact of the digest "…"
 - the structural fact "…" holds for attempt "…"
-- the suite has taken academia from a pin naming the archive of "…" into an empty namespace
+- the suite has taken academia from a pin naming "…" in a test registry into an empty namespace
 - the task of "…" holds marker "…"
 - the test agora answers a waiting read with a task that stands at "…"
 - the test agora is stopped
@@ -14650,7 +14650,7 @@ in the scenarios.
 - it lists all three edges with those strengths
 - it lists every check behind the result with its version and result, matching lineage
 - it lists the edge from "…" with the strength "…"
-- it names "…", "…", "…", "…", "…", "…" and "…", each once
+- it names "…", "…", "…", "…" and "…", each once
 - it names in backticks the arguments "…", "…", "…" and "…"
 - it names that input and that check as not checked
 - it passes
@@ -14667,7 +14667,7 @@ in the scenarios.
 - it states that acceptance checked only that the output is present
 - it states the outcome "…"
 - it stops naming "…" and both digests, and the namespace holds no image of that reference
-- it stops naming "…" and both sums, and the namespace holds no image of that reference
+- it stops naming "…" and its address, and the namespace holds no image of that reference
 - it writes "…" and "…", and exits n
 - it writes "…" and exits n
 - it writes "…", naming "…", and exits n

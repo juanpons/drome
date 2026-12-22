@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.error
 import urllib.request
 import uuid
 from pathlib import Path
@@ -47,7 +48,7 @@ class PinRead(unittest.TestCase):
 
     def test_comments_and_blank_lines_are_skipped(self):
         text = "# a comment\n\n" + "".join(f"{k}=v-{k}\n" for k in pin.KEYS)
-        self.assertEqual(pin.read(self.write(text))["archive"], "v-archive")
+        self.assertEqual(pin.read(self.write(text))["registry"], "v-registry")
 
     def test_a_key_twice_or_missing_stops(self):
         with self.assertRaises(pin.Stop):
@@ -89,9 +90,19 @@ class SmallImage(unittest.TestCase):
     def test_served_and_counted(self):
         served = pins.Served(pins.FIXTURES / "small-image.tar")
         self.addCleanup(served.stop)
-        with urllib.request.urlopen(served.url, timeout=10) as r:
-            self.assertEqual(r.read(), (pins.FIXTURES / "small-image.tar").read_bytes())
-        self.assertEqual(served.gets, 1)
+        import hashlib
+        import json
+        facts = pins.small_facts()
+        base = f"http://{served.host}/v2/small-image"
+        with urllib.request.urlopen(f"{base}/manifests/1", timeout=10) as r:
+            body = r.read()
+        self.assertEqual("sha256:" + hashlib.sha256(body).hexdigest(), facts["digest"])
+        layer = json.loads(body)["layers"][0]
+        with urllib.request.urlopen(f"{base}/blobs/{layer['digest']}", timeout=10) as r:
+            self.assertEqual("sha256:" + hashlib.sha256(r.read()).hexdigest(), layer["digest"])
+        self.assertEqual(served.gets, 2)
+        with self.assertRaises(urllib.error.HTTPError):
+            urllib.request.urlopen(f"http://{served.host}/v2/no-small-image/manifests/1", timeout=10)
 
 
 class Repository(unittest.TestCase):
@@ -172,9 +183,9 @@ class Take(unittest.TestCase):
         self.addCleanup(self.served.stop)
         self.facts = pins.small_facts()
 
-    def pin_file(self, sha=None, digest=None):
-        lines = [f"{k}=x" for k in pin.KEYS if k not in ("archive", "archive_sha256", "image")]
-        lines += [f"archive={self.served.url}", f"archive_sha256={sha or self.facts['sha256']}",
+    def pin_file(self, address=None, digest=None):
+        lines = [f"{k}=x" for k in pin.KEYS if k not in ("registry", "image")]
+        lines += [f"registry={address or self.served.address}",
                   f"image={self.facts['name']}@{digest or self.facts['digest']}"]
         p = self.tmp / f"{uuid.uuid4().hex[:6]}.pin"
         p.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -190,17 +201,18 @@ class Take(unittest.TestCase):
     def test_taken_once_then_held(self):
         r = self.run_cli(self.pin_file())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.served.gets, 1)
-        self.assertTrue(pin.held(self.facts["name"], self.facts["digest"], self.ns))
+        asked = self.served.gets
+        self.assertGreater(asked, 0)
+        self.assertEqual(pin.images(self.ns), {self.facts["name"]: self.facts["digest"]})
         r = self.run_cli(self.pin_file())
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(self.served.gets, 1)
+        self.assertEqual(self.served.gets, asked)
 
-    def test_a_sum_that_differs_stops_and_imports_nothing(self):
-        r = self.run_cli(self.pin_file(sha="0" * 64))
+    def test_an_image_the_registry_lacks_stops_and_leaves_no_image(self):
+        address = f"{self.served.host}/no-small-image:1"
+        r = self.run_cli(self.pin_file(address=address))
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("archive_sha256", r.stderr)
-        self.assertIn(self.facts["sha256"], r.stderr)
+        self.assertIn(f"registry: the pin gives {address}", r.stderr)
         self.assertEqual(pin.found(self.facts["name"], pin.images(self.ns)), [])
 
     def test_a_digest_that_differs_stops_and_leaves_no_image(self):

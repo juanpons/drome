@@ -4,7 +4,7 @@ API, from area 7.4"), and the academia image every area runs.
 
 - **A step that needs this area fails as not implemented** until drome's build lists area 7.4. One
   that needs academia then fails until the image is in containerd's namespace `drome`.
-- **The academia image** is the one tools/academia.pin names, taken by its sum and its digest
+- **The academia image** is the one tools/academia.pin names, taken by its digest
   (support/academia_pin.py, FS-958), or `DROME_ACADEMIA_IMAGE` where it is set. It is found among
   containerd's images by its name, or by a name ending in `/<it>`, as an import may qualify it.
   The suite runs no CUDA image (FS-958, choice N).

@@ -21,9 +21,9 @@ workers share only the host and containerd's namespace.
   loaded one, which the other workers' scenarios would make busy (issue #308). Nothing else of
   the run waits on them, and they are reported as any worker's are.
 - **academia is taken from its pin** (tools/academia.pin) before any worker starts, as
-  support/academia_pin.py says (FS-958): downloaded, checked by its sum and its digest and imported
-  where containerd's namespace `drome` does not hold it. A sum or a digest that differs stops the run
-  there, with status 2, before any scenario runs.
+  support/academia_pin.py says (FS-958): fetched from the registry and checked by its digest where
+  containerd's namespace `drome` does not hold it. A digest that differs, or an image that cannot
+  be fetched, stops the run there, with status 2, before any scenario runs.
 - The report, `reports/behave.json` by default, is in the form behave writes and
   check_coverage.py reads, its features and scenarios in the order the dry run listed them.
   Each worker's own report, the scenarios it was given and its console output stay under
@@ -282,7 +282,7 @@ def first_error(element):
 
 def take_academia():
     """academia taken from tools/academia.pin before any worker starts (support/academia_pin.py,
-    FS-958): False, the run stopped, where its sum or its digest differs. Nothing is taken where
+    FS-958): False, the run stopped, where it cannot be fetched or its digest differs. Nothing is taken where
     DROME_ACADEMIA_IMAGE names another image, or where the host has no ctr, whose scenarios then
     fail as their steps find no image."""
     sys.path.insert(0, str(ROOT / "test"))

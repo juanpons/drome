@@ -4,17 +4,18 @@
 - **"The pin"** is `tools/academia.pin`, read as support/academia_pin.py reads it; "the academia
   image the suite runs" is what support/academia.py finds for every scenario that runs academia,
   in containerd's namespace `drome`.
-- **"A pin naming the archive of small-image"** is a copy of the pin, in the scenario's folder,
-  whose `archive` is the address of test/fixtures/small-image.tar (test/fixtures/small_image.py)
-  served over HTTP on 127.0.0.1, at a port the system chose, by a server of the scenario's own
-  that counts the requests for it; its `archive_sha256` and the digest of its `image`,
-  `small-image:1@<digest>`, are the fixture's. "Its archive_sha256 changed" is the SHA-256 of other
-  bytes; "the digest of its image changed" another digest of the same form.
+- **"A pin naming small-image in a test registry"** is a copy of the pin, in the scenario's folder,
+  whose `registry` is `127.0.0.1:<port>/small-image:1`, an address of a registry of the scenario's
+  own: an HTTP server, at a port the system chose, that answers the registry API's reads with what
+  test/fixtures/small-image.tar (test/fixtures/small_image.py) holds, and counts the requests; the
+  digest of its `image`, `small-image:1@<digest>`, is the fixture's. "Its registry naming an image
+  it lacks" is another name at that registry; "the digest of its image changed" another digest of
+  the same form.
 - **"The suite takes academia from it into an empty namespace"** runs what run_parallel.py runs
   before any worker, `python test/support/academia_pin.py`, with DROME_ACADEMIA_PIN naming the copy
   and DROME_ACADEMIA_NAMESPACE a containerd namespace of the scenario's own, no
   DROME_ACADEMIA_IMAGE, and a test cache of the scenario's own (XDG_CACHE_HOME), so that its lock
-  and its download are the scenario's. "It stops" is that run exiting other than 0; what it names
+  is the scenario's. "It stops" is that run exiting other than 0; what it names
   is what it wrote. The namespace's images are removed, and the namespace with them, when the
   scenario ends.
 - **"A pull request of drome-coder from the branch B, changing F"** is a repository of the
@@ -35,10 +36,12 @@
 import ast
 import hashlib
 import http.server
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import threading
 import uuid
 from pathlib import Path
@@ -74,31 +77,51 @@ def read_pin():
 
 
 class Served:
-    """test/fixtures/small-image.tar over HTTP on 127.0.0.1, at a port the system chose; counts the
-    GETs of it. Stopped with the scenario (World.watchers)."""
+    """A registry on 127.0.0.1, at a port the system chose, holding the image of
+    test/fixtures/small-image.tar as `small-image:1`: the registry API's reads of its manifest, by
+    tag or digest, and of its blobs, 404 for anything else. `gets` counts every request. Stopped
+    with the scenario (World.watchers)."""
 
     def __init__(self, path):
-        data = Path(path).read_bytes()
+        with tarfile.open(path) as t:
+            blobs = {"sha256:" + m.name.rsplit("/", 1)[1]: t.extractfile(m).read()
+                     for m in t.getmembers() if m.isfile() and m.name.startswith("blobs/sha256/")}
+            entry = json.load(t.extractfile("index.json"))["manifests"][0]
+        name, tag = entry["annotations"]["org.opencontainers.image.ref.name"].split(":", 1)
+        answers = {f"/v2/{name}/blobs/{d}": (d, "application/octet-stream") for d in blobs}
+        answers.update({f"/v2/{name}/manifests/{r}": (entry["digest"], entry["mediaType"])
+                        for r in (tag, entry["digest"])})
         served = self
         self.gets = 0
 
         class Handler(http.server.BaseHTTPRequestHandler):
-            def do_GET(self):  # noqa: N802
-                if self.path != "/" + Path(path).name:
+            def answer(self, body):
+                served.gets += 1
+                got = answers.get(self.path.split("?", 1)[0])
+                if got is None:
                     self.send_error(404)
                     return
-                served.gets += 1
+                digest, media = got
                 self.send_response(200)
-                self.send_header("Content-Type", "application/octet-stream")
-                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Content-Type", media)
+                self.send_header("Content-Length", str(len(blobs[digest])))
+                self.send_header("Docker-Content-Digest", digest)
                 self.end_headers()
-                self.wfile.write(data)
+                if body:
+                    self.wfile.write(blobs[digest])
+
+            def do_GET(self):  # noqa: N802
+                self.answer(True)
+
+            def do_HEAD(self):  # noqa: N802
+                self.answer(False)
 
             def log_message(self, *args):
                 pass
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.server.server_address[1]}/{Path(path).name}"
+        self.host = f"127.0.0.1:{self.server.server_address[1]}"
+        self.address = f"{self.host}/{name}:{tag}"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -147,28 +170,26 @@ class NamespaceGone:
 
 
 def pin_copy(w, change=None):
-    """A copy of the pin naming small-image's archive, served; with `change` "archive_sha256" or
-    "image" made to differ. Its path."""
+    """A copy of the pin naming small-image in the scenario's registry; with `change`, "registry"
+    naming an image it lacks or "image" another digest. Its path."""
     facts = small_facts()
     s = state(w)
     if "served" not in s:
         s["served"] = Served(FIXTURES / f"{SMALL}.tar")
         w.watchers.append(s["served"])
     pairs, _ = read_pin()
-    want = {"archive": s["served"].url, "archive_sha256": facts["sha256"],
-            "image": f"{facts['name']}@{facts['digest']}"}
-    if change == "archive_sha256":
-        want["archive_sha256"] = hashlib.sha256(b"not small-image " + uuid.uuid4().bytes).hexdigest()
+    want = {"registry": s["served"].address, "image": f"{facts['name']}@{facts['digest']}"}
+    if change == "registry":
+        want["registry"] = f"{s['served'].host}/no-{SMALL}:1"
     elif change == "image":
         want["image"] = f"{facts['name']}@sha256:{hashlib.sha256(uuid.uuid4().bytes).hexdigest()}"
     elif change is not None:
-        raise AssertionError(f"the step changes archive_sha256 or image, not {change}")
+        raise AssertionError(f"the step changes registry or image, not {change}")
     lines = ["# A copy of tools/academia.pin naming small-image (area 12.3)."]
     lines += [f"{k}={want.get(k, v)}" for k, v in pairs]
     path = w.tmp / f"academia-{uuid.uuid4().hex[:8]}.pin"
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    s["pin"] = {"path": path, "values": want, "true": {"archive_sha256": facts["sha256"],
-                                                        "digest": facts["digest"]},
+    s["pin"] = {"path": path, "values": want, "true": {"digest": facts["digest"]},
                 "name": facts["name"], "digest": want["image"].split("@", 1)[1]}
     return path
 
@@ -182,7 +203,7 @@ def the_pin(w):
 
 def take(w):
     """What run_parallel.py runs before any worker, on the scenario's pin and namespace:
-    {"status", "out", "err", "gets"}, `gets` the requests for the archive during the run."""
+    {"status", "out", "err", "gets"}, `gets` the requests the registry had during the run."""
     p = the_pin(w)
     ns = namespace(w)
     env = dict(os.environ, **{pin.PIN_ENV: str(p["path"]), pin.NAMESPACE_ENV: ns,

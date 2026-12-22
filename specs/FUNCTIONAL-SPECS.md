@@ -15738,39 +15738,42 @@ drome's part (choice M). Decided by the owner, 2026-12-02 (OQ-79, "Take all L–
 
 drome's repository holds `tools/academia.pin`, lines of `key=value`, a line that begins with `#`
 being a comment. It names, once each: `version`; `image`, `academia:<version>@sha256:<digest>`;
-`archive`, the address of the release's file `academia-<version>.tar`; `archive_sha256`, that
-file's SHA-256; and `cuda_image`, `cuda_archive` and `cuda_archive_sha256`, the same of the CUDA
-image. These are the lines academia's release writes (academia's FS-65). It is the one place in
+`registry`, that image's address in a container registry, `<host>/<path>:<version>`, from which
+anyone can pull it; and `cuda_image` and `cuda_registry`, the same of the CUDA image, whose
+version ends in `-cuda`. These are the lines academia's release writes (academia's FS-65). It is the one place in
 drome's repository that names academia's version: drome's suite and its documentation of academia
 read it.
 
 - **Verify:** read the pin, and the academia image drome's suite runs. Passes if each of the
-  seven keys is there once, `image` is `academia:` and `version` with a digest, and the image the
+  five keys is there once, `image` is `academia:` and `version` with a digest, and the image the
   suite runs is `image`'s reference with its digest, in containerd's namespace `drome`; fails
-  otherwise. Decided by the owner, 2026-11-25 (OQ-79, 3a), 2026-11-28 (D (a)) and 2026-11-29
-  (J (a)).
+  otherwise. Decided by the owner, 2026-11-25 (OQ-79, 3a) and 2026-11-28 (D (a)); the registry in
+  place of the release's archives (J (a), 2026-11-29) on 2026-12-22.
 - **Scenarios:** BS-950.
 
-#### FS-958 — drome's suite takes academia from the pin, by its sum and its digest
+#### FS-958 — drome's suite takes academia from the pin, by its digest
 
 Where `DROME_ACADEMIA_IMAGE` is not set, drome's suite runs academia as the pin's `image`, in
 containerd's namespace `drome`. Before the first scenario that needs academia, where that
-namespace holds no image of that reference with the pin's digest, the suite downloads `archive`,
-checks its SHA-256 against `archive_sha256`, imports it, and checks the imported image's digest
-against `image`'s. A sum or a digest that differs stops the suite before any scenario runs,
-naming the pin's key and both values, and leaves no image of that reference in the namespace.
+namespace holds no image of that reference with the pin's digest, the suite fetches `registry`,
+with no account, checks the fetched image's digest against `image`'s, and gives it `image`'s
+reference. The digest covers every byte of the image, each of which containerd checks as it
+arrives. A digest that differs stops the suite before any scenario runs, naming `image` and both
+digests; so does an image that cannot be fetched, naming `registry` and its address. Either leaves
+no image of that reference in the namespace.
 `DROME_ACADEMIA_IMAGE` names another image, already in the namespace, for a branch or a run by
 hand, and nothing is downloaded. The suite uses no CUDA image: no runner has an NVIDIA GPU, and
 the `cuda_` lines are for installing academia on a host that has one (choice N).
 
 - **Verify:** with `DROME_ACADEMIA_PIN` naming a copy of the pin, and `DROME_ACADEMIA_NAMESPACE`
   an empty namespace in place of `drome` (both for tests alone), take academia (1) from a pin
-  naming a small image's archive with its true sum and digest; (2) with its `archive_sha256`
-  changed; (3) with the digest of its `image` changed; and (4) from (1)'s pin again. Passes if
-  (1) imports the image with the pin's digest; (2) and (3) stop, naming `archive_sha256` and
-  `image` in turn with both values, and leave no image of that reference; and (4) downloads
-  nothing; fails otherwise. Decided by the owner, 2026-11-25 (OQ-79, 3a "with overrides") and
-  2026-12-02 (N (a)).
+  naming a small image in a test registry with its true digest; (2) with its `registry` naming an
+  image the registry does not hold; (3) with the digest of its `image` changed; and (4) from (1)'s
+  pin again. Passes if (1) leaves the image in the namespace with the pin's digest; (2) stops,
+  naming `registry` and its address, and (3) stops, naming `image` and both digests, and each
+  leaves no image of that reference; and (4) asks the registry for nothing; fails otherwise.
+  Decided by the owner, 2026-11-25 (OQ-79, 3a "with overrides"), 2026-12-02 (N (a)) and 2026-12-22
+  (the registry).
 - **Scenarios:** BS-951, BS-952.
 
 #### FS-959 — The pin's bump passes the lock, and only it
