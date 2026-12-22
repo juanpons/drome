@@ -192,8 +192,9 @@ outside **drome**, connected directly to your harness (Claude Code, Codex or any
 To report a bug or propose a change, open an issue. A pull request comes only after that: a
 change is agreed in its specs before any code is written.
 
-- **Report** with an issue labelled `bug`, `spec-defect` or `enhancement`: what you did, what drome
-  did, and what the specs say.
+- **Ask** a question or share an idea in [Discussions](https://github.com/juanpons/drome/discussions).
+- **Report** with an issue. Say whether it is a bug, a defect in the specs or an enhancement, what
+  you did, what drome did, and what the specs say.
 - **Change** the specs before the code. This project is spec-driven: a proposal starts as an
   issue; once agreed it becomes functional and behaviour specs in [`specs/`](specs/), then tests,
   then code. [PLAN.md](code/PLAN.md) describes the flow, and [OPEN.md](OPEN.md) records the
