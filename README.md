@@ -195,6 +195,8 @@ change is agreed in its specs before any code is written.
 - **Ask** a question or share an idea in [Discussions](https://github.com/juanpons/drome/discussions).
 - **Report** with an issue. Say whether it is a bug, a defect in the specs or an enhancement, what
   you did, what drome did, and what the specs say.
+- **Report a security problem** [privately](https://github.com/juanpons/drome/security/advisories/new), not
+  in an issue.
 - **Change** the specs before the code. This project is spec-driven: a proposal starts as an
   issue; once agreed it becomes functional and behaviour specs in [`specs/`](specs/), then tests,
   then code. [PLAN.md](code/PLAN.md) describes the flow, and [OPEN.md](OPEN.md) records the
