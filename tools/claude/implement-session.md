@@ -122,11 +122,15 @@ That built the walking skeleton; later areas widen it.)
   run, and before a push that starts CI, check that the test machine is idle: `ps -eo user,etime,cmd |
   grep '[r]un_parallel'` (the brackets keep it from finding itself) shows no suite of any user, and the runner has no job running or queued, on
   any branch, a pushed branch with no pull request among them. Gitea's Actions API lists every
-  run, and this prints `0` when the runner is free:
+  run, and this prints `0` when none that uses the machine is running:
 
   ```bash
-  curl -sk https://desktop:3000/api/v1/repos/gitea/drome/actions/tasks | python -c "import json, sys; print(sum(t['name'] == 'runner' and t['status'] in ('running', 'waiting', 'blocked') for t in json.load(sys.stdin)['workflow_runs']))"
+  curl -sk https://desktop:3000/api/v1/repos/gitea/drome/actions/tasks | python -c "import json, sys; print(sum(t['name'] in ('drome', 'academia', 'android-phone', 'build', 'release', 'runner') and t['status'] in ('running', 'waiting', 'blocked') for t in json.load(sys.stdin)['workflow_runs']))"
   ```
+
+  It lists a job only once a runner has taken it. drome's suite and academia's take turns on one
+  runner, so also look at the statuses of the last pushed commit ("Reading CI"): `linux / academia`
+  pending there is a suite about to start.
 
   A commit's statuses alone miss a branch's run and one still queued, which is how most overlaps
   in section 6 began. If either is busy, wait and recheck every few minutes; never start beside
@@ -142,8 +146,9 @@ That built the walking skeleton; later areas widen it.)
 Your account has no Gitea token, and needs none; everything CI shows is readable without one:
 
 - `curl -sk https://desktop:3000/api/v1/repos/gitea/drome/commits/<sha>/statuses` lists each
-  check of a commit with its state and its `target_url`, `/gitea/drome/actions/runs/<N>/jobs/0`;
-- `curl -sk https://desktop:3000/gitea/drome/actions/runs/<N>/jobs/0/logs` is that job's whole log,
+  check of a commit with its state and its `target_url`, `/gitea/drome/actions/runs/<N>/jobs/<n>`;
+  drome's suite is `linux / drome`, job 1, and job 0 only picks the suites;
+- `curl -sk https://desktop:3000/gitea/drome/actions/runs/<N>/jobs/1/logs` is drome's whole log,
   with behave's summary and the coverage report;
 - `curl -sk -o r.zip https://desktop:3000/gitea/drome/actions/runs/<N>/artifacts/behave-<full sha>`
   is the run's artifact: `behave.json`, with every failing step's message, and drome's own log for

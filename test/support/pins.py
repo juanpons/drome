@@ -23,12 +23,15 @@
   `tools/python/specs/check_lock.py` as they are, and a second, on the branch B, changing each of
   F. "The lock checks it" runs this repository's tools/python/specs/check_lock.py there, as CI's
   lock job does: the two commits as its arguments, PR_AUTHOR `drome-coder` and PR_HEAD_REF B.
-  "It passes" is its exit 0; "it fails, naming …" is another status, its output naming each.
+  "It passes" is its exit 0; "it fails, naming …" is another status, its output naming each. The
+  verdict of area 12.4 has the same two wordings (support/suites.py), so they read whichever of the
+  two judged last in the scenario; what the verdict names, it names as at fault, and nothing else so.
 - **"drome's repository is read"**: its files are `git ls-files` where the tree has a `.git`, else
   every file under it but `.git`, `.venv`, `reports`, `__pycache__` and `target` folders. A file
-  "names" a path when its text holds it. The folders left out of the search are the scenario's
-  own (FS-960, from specs-academia-pin-v2, leaves `test/features/` out beside `test/examples/` and
-  `test/use-cases/`, since area 12.3's feature file names the two paths it looks for). "Every module code/vm/ imports" is every `import` and `from`
+  "names" a path when its text holds it; "a path inside a tool's folder" is `tools/<name>/` for a
+  name tools/SUITES lists, built here from the list, so that no file of test/ holds one. The folders
+  left out of the search are the scenario's own, and the tools' folders. "Every module code/vm/
+  imports" is every `import` and `from`
   of the Python files under `code/vm/`, and every module they load by its path with importlib
   (`spec_from_file_location`), whose path is worked out where it is built from the file's own
   folder and names; one whose path cannot be worked out is not shown to be of `code/vm/`.
@@ -38,6 +41,7 @@ import hashlib
 import http.server
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -55,6 +59,11 @@ TAKE_WAIT = 300
 LOCK = ROOT / "tools" / "python" / "specs" / "check_lock.py"
 CODER = "drome-coder"
 SKIP_DIRS = {".git", ".venv", "reports", "__pycache__", "target", "node_modules"}
+
+
+def quoted(text):
+    """The words of a list such as `"a", "b" and "c"`."""
+    return re.findall(r'"([^"]*)"', text)
 
 
 def state(w):
@@ -295,16 +304,36 @@ def lock_checks(w):
     env = dict(os.environ, PR_AUTHOR=CODER, PR_HEAD_REF=pr["branch"])
     r = subprocess.run([sys.executable, str(LOCK), pr["base"], pr["head"]], cwd=str(pr["repo"]),
                        capture_output=True, text=True, timeout=120, env=env)
-    got = {"status": r.returncode, "out": r.stdout, "err": r.stderr}
-    state(w)["lock"] = got
+    got = {"who": "the lock", "status": r.returncode, "out": r.stdout, "err": r.stderr}
+    state(w)["judged"] = got
     return got
 
 
-def lock_result(w):
-    got = state(w).get("lock")
+def judged(w):
+    """What the lock, or area 12.4's verdict, said last."""
+    got = state(w).get("judged")
     if got is None:
-        raise AssertionError("the lock checked no pull request before this step")
+        raise AssertionError("neither the lock nor the verdict judged anything before this step")
     return got
+
+
+def passes(w):
+    """(who judged and what it said, what is wrong with its having passed)."""
+    got = judged(w)
+    return got["who"], [] if got["status"] == 0 else [said(got)]
+
+
+def fails(w, names):
+    """(who judged and what it said, what is wrong with its having failed naming `names`)."""
+    got = judged(w)
+    text = got["out"] + got["err"]
+    problems = [] if got["status"] != 0 else ["it passed"]
+    if "at_fault" in got:
+        problems += [f"it does not name {n} as at fault" for n in names if n not in got["at_fault"]]
+        problems += [f"it names {n} as at fault" for n in got["at_fault"] if n not in names]
+    else:
+        problems += [f"it does not name {n}" for n in names if n not in text]
+    return f"{got['who']}: {said(got)}", problems
 
 
 # --- drome's repository

@@ -10971,7 +10971,7 @@ naming it is a copy of the pin whose `registry` is its address there.
 @area-12.3
 Feature: academia taken by its pin
   drome names the academia it uses in one file, takes that release's image by its digest from the
-  registry, lets the release's pull request move it, and holds no academia of its own.
+  registry, lets the release's pull request move it, and uses no source of academia's.
 
   @BS-950 @FS-957
   Scenario: The pin names a release, and the suite runs it
@@ -11011,11 +11011,108 @@ Feature: academia taken by its pin
       | "build/x"         | "tools/academia.pin" alone                                  | it fails, naming "tools/academia.pin"                                      |
 
   @BS-954 @FS-960
-  Scenario: drome's repository holds no academia
+  Scenario: drome uses no file of a tool's folder
     When drome's repository is read
-    Then it has no folder "code/academia"
-    And no file under "code/", "test/" or "tools/", but "test/examples/", "test/use-cases/" and "test/features/", names "code/academia" or "academia/build.py"
+    Then no file under "code/", "test/" or "tools/", but "test/examples/", "test/features/" and the tools' folders, names a path inside a tool's folder
     And every module "code/vm/" imports is of "code/vm/" or of Python's standard library
+```
+
+### 12.4 The tools in drome's repository
+
+Exercises FS-1000 to FS-1005. "The scenario's repository" is a git repository of the test's own,
+its `main` holding this repository's `tools/SUITES`, picker and lock, and a file at each path the
+scenario names. "Every suite" is `drome` and each tool `tools/SUITES` lists. A suite "passed" at a
+commit of `main` where the step records it as CI does.
+
+```gherkin
+@area-12.4
+Feature: The tools in drome's repository
+  Each tool is a folder of tools/ with its own suite. A change runs the suites of what it touches,
+  and a release of drome runs every one.
+
+  @BS-999 @FS-1000
+  Scenario: The list names every tool's folder, and CI has a job for each
+    When "tools/SUITES" is read beside the folders of "tools/" and CI's jobs
+    Then every tool it lists has a folder and a job of its name
+    And every folder of "tools/" that holds a "tool.yaml" is listed
+    And no path it lists as read by no suite is under "code/", "specs/", "tools/", ".gitea/" or "test/", but "test/examples/"
+
+  @BS-1000 @FS-1001
+  Scenario Outline: A change runs the suites of what it touches
+    Given the scenario's repository, and a branch that changes <files>
+    When the picker is asked what the branch runs
+    Then it names <suites>
+
+    Examples:
+      | files                                                            | suites                               |
+      | "tools/windows-pc/src/windows_pc/serve.py"                       | "windows-pc" alone                   |
+      | "tools/academia/build.py" and "tools/android-phone/README.md"    | "academia" and "android-phone" alone |
+      | "tools/jumping-sumo/src/jumping_sumo/link.py" and "README.md"    | "jumping-sumo" alone                 |
+      | "tools/windows-pc/src/windows_pc/serve.py" and "code/Cargo.toml" | "windows-pc" and "drome" alone       |
+      | "code/Cargo.toml", moved to "tools/windows-pc/Cargo.toml"        | "windows-pc" and "drome" alone       |
+      | "tools/academia.pin"                                             | "drome" alone                        |
+      | "tools/unlisted/main.py"                                         | "drome" alone                        |
+      | "intent/INTENT.md"                                               | no suite                             |
+      | "tools/SUITES"                                                   | every suite                          |
+      | "tools/python/specs/pick_suites.py"                              | every suite                          |
+      | ".gitea/workflows/linux.yaml"                                    | every suite                          |
+
+  @BS-1001 @FS-1001
+  Scenario: Where the picker cannot tell what changed, every suite runs
+    Given the scenario's repository, and a branch that changes "tools/windows-pc/src/windows_pc/serve.py"
+    When the picker is asked what the branch runs, compared with a commit the repository does not hold
+    Then it names every suite
+
+  @BS-1002 @FS-1002
+  Scenario Outline: A change is measured from what its suite last passed
+    Given the scenario's repository, where <history>
+    And a later commit that changes "tools/jumping-sumo/src/jumping_sumo/link.py" alone
+    When the picker is asked what that commit runs on <ref>
+    Then it names <suites>
+
+    Examples:
+      | history                                                                               | ref      | suites                           |
+      | a branch's first commit changes "code/Cargo.toml"                                     | a branch | "drome" and "jumping-sumo" alone |
+      | every suite passed, and then "code/Cargo.toml" changed and drome's suite did not pass | "main"   | "drome" and "jumping-sumo" alone |
+      | "code/Cargo.toml" changed, and then every suite passed                                | "main"   | "jumping-sumo" alone             |
+      | no suite is recorded as passed                                                        | "main"   | every suite                      |
+
+  @BS-1003 @FS-1003
+  Scenario Outline: A push has one verdict, whatever was picked
+    Given the picker named <picked>
+    And CI's jobs ended <results>
+    When the verdict is given
+    Then <verdict>
+
+    Examples:
+      | picked                   | results                                         | verdict                       |
+      | "windows-pc"             | "windows-pc" passed and the others were skipped | it passes                     |
+      | no suite                 | every one was skipped                           | it passes                     |
+      | "windows-pc" and "drome" | "windows-pc" passed and "drome" failed          | it fails, naming "drome"      |
+      | "windows-pc" and "drome" | "windows-pc" passed and "drome" was cancelled   | it fails, naming "drome"      |
+      | "windows-pc"             | every one was skipped                           | it fails, naming "windows-pc" |
+      | "windows-pc"             | "windows-pc" gave no result                     | it fails, naming "windows-pc" |
+
+  @BS-1004 @FS-1004
+  Scenario: A release of drome runs every suite before it builds
+    When the picker is asked what the tags "drome-v9.9.9", "drome-v9.9.9-rc1" and "academia-v9.9.9" run
+    Then it names every suite for the first two, and not "drome" for the third
+    And the release workflow has a job for each suite, and builds only after the verdict passes
+
+  @BS-1005 @FS-1005
+  Scenario Outline: The lock knows a tool's code from what judges it
+    Given the scenario's repository, and a pull request of "drome-coder" from the branch "build/x", changing <files>
+    When the lock checks the pull request
+    Then the lock <outcome>
+
+    Examples:
+      | files                                                            | outcome                                                   |
+      | "tools/academia/src/academia/train.py"                           | passes                                                    |
+      | "tools/academia/specs/FUNCTIONAL-SPECS.md"                       | fails, naming "tools/academia/specs/FUNCTIONAL-SPECS.md"  |
+      | "tools/android-phone/test/GATE"                                  | fails, naming "tools/android-phone/test/GATE"             |
+      | "tools/academia/METHOD.md"                                       | fails, naming "tools/academia/METHOD.md"                  |
+      | "tools/unlisted/main.py"                                         | fails, naming "tools/unlisted/main.py"                    |
+      | "tools/SUITES", listing "unlisted", and "tools/unlisted/main.py" | fails, naming "tools/SUITES" and "tools/unlisted/main.py" |
 ```
 
 ## Withdrawn scenarios
@@ -11104,7 +11201,7 @@ Withdrawn 2026-12-02 (OQ-79, choice L) with their requirements, which were acade
 
 ## Coverage
 
-Generated from the tags. Every requirement from FS-1 to FS-999 is exercised by at least one
+Generated from the tags. Every requirement from FS-1 to FS-1005 is exercised by at least one
 scenario, but the 70 withdrawn: none is missing.
 
 | Scenario | Requirements |
@@ -12028,6 +12125,13 @@ scenario, but the 70 withdrawn: none is missing.
 | BS-952 | FS-958 |
 | BS-953 | FS-959 |
 | BS-954 | FS-960 |
+| BS-999 | FS-1000 |
+| BS-1000 | FS-1001 |
+| BS-1001 | FS-1001 |
+| BS-1002 | FS-1002 |
+| BS-1003 | FS-1003 |
+| BS-1004 | FS-1004 |
+| BS-1005 | FS-1005 |
 
 ## Steps in use
 
@@ -12037,7 +12141,7 @@ steps are listed with its Examples substituted, because that is what behave look
 Each line needs one step definition. Two lines that mean the same thing are a defect
 in the scenarios.
 
-**Given** (1187)
+**Given** (1205)
 
 - "…" accepts exports from "…"
 - "…" accepts exports from nobody
@@ -12610,6 +12714,11 @@ in the scenarios.
 - "…", "…" and "…" each read the output of "…" of the same number
 - "…", "…" and "…" have each published an output
 - "…", "…" and "…" join "…", and "…" and "…" read only public, trusted inputs
+- CI's jobs ended "…" gave no result
+- CI's jobs ended "…" passed and "…" failed
+- CI's jobs ended "…" passed and "…" was cancelled
+- CI's jobs ended "…" passed and the others were skipped
+- CI's jobs ended every one was skipped
 - a Conversation "…" declares outside and names no endpoint
 - a Dataset "…" in "…" holding the item "…", and a Dataset "…" in "…" holding the item "…"
 - a Role "…" in "…" declaring the model "…"
@@ -12655,6 +12764,7 @@ in the scenarios.
 - a kept Tool whose server was left stopped after ending n times
 - a kept Tool with n MiB of state whose server appends a line to "…" at each start and answers the file
 - a kept Tool, whose server record each start
+- a later commit that changes "…" alone
 - a legacy test tool server serves "…", declared with a description and parameters
 - a manifest for "…" that breaks three rules
 - a manifest for "…" with a schema violation, a width above the policy's maximum and an edge to nothing
@@ -13049,6 +13159,9 @@ in the scenarios.
 - the owner's policy places private content on the models "…" and "…" alone
 - the pair of "…" and "…" is recorded "…"
 - the period cap of "…" is reached after n runs
+- the picker named "…"
+- the picker named "…" and "…"
+- the picker named no suite
 - the policy allows at most n GPUs per node
 - the policy allows private content only on locally served models
 - the policy allows private content only within its own project
@@ -13119,6 +13232,15 @@ in the scenarios.
 - the running node is in the middle of an "…" call
 - the sandbox Tool "…" declares the description "…"
 - the sandbox unit of a derivation node is running
+- the scenario's repository, and a branch that changes "…"
+- the scenario's repository, and a branch that changes "…" and "…"
+- the scenario's repository, and a branch that changes "…", moved to "…"
+- the scenario's repository, and a pull request of "…" from the branch "…", changing "…"
+- the scenario's repository, and a pull request of "…" from the branch "…", changing "…", listing "…", and "…"
+- the scenario's repository, where "…" changed, and then every suite passed
+- the scenario's repository, where a branch's first commit changes "…"
+- the scenario's repository, where every suite passed, and then "…" changed and drome's suite did not pass
+- the scenario's repository, where no suite is recorded as passed
 - the schedule "…" fires a job every Monday at n:n in the time zone "…"
 - the schedule "…" fires a job naming "…" without a version, with "…" "…" and "…" n
 - the schedule "…" has a manual trigger
@@ -13227,7 +13349,7 @@ in the scenarios.
 - version n of "…" is published while "…" runs
 - version n of a kept Tool is named by a job held running, and the owner applied version n
 
-**When** (910)
+**When** (918)
 
 - "…" accepts the compensation
 - "…" allows "…"
@@ -13426,6 +13548,7 @@ in the scenarios.
 - "…" is re-derived and publishes the same content
 - "…" is re-derived, its new attempt reads only its artifact from "…", and it publishes a replacement
 - "…" is read
+- "…" is read beside the folders of "…" and CI's jobs
 - "…" is read through the MCP server
 - "…" is rebuilt, under the same name, with a probe that exits n
 - "…" is registered at version n, with a task reading "…"
@@ -13944,6 +14067,7 @@ in the scenarios.
 - the job runs, and then a second job with the same node is submitted
 - the kernel kills a process of the unit of "…" in a host-wide out-of-memory
 - the lock checks it
+- the lock checks the pull request
 - the log of "…" is read through each surface with attempt the second of "…"
 - the log of "…" is read through each surface with kind "…"
 - the log of "…" is read through each surface with node "…"
@@ -14062,6 +14186,11 @@ in the scenarios.
 - the owner's direct call of "…", cancelled while the task works is done
 - the owner's direct call of "…", to its task's end is done
 - the owner's installation of its endpoint is done
+- the picker is asked what that commit runs on "…"
+- the picker is asked what that commit runs on a branch
+- the picker is asked what the branch runs
+- the picker is asked what the branch runs, compared with a commit the repository does not hold
+- the picker is asked what the tags "…", "…" and "…" run
 - the pin is read
 - the principal "…" is erased
 - the program of "…" allocates past n GiB
@@ -14134,13 +14263,14 @@ in the scenarios.
 - the unit of a program node is running
 - the unit of the program node is killed
 - the unit of the program node is killed, and drome is stopped by SIGTERM within n second
+- the verdict is given
 - the work of "…" itself ends
 - they are submitted through the MCP server, the CLI and the Python library in turn
 - two due times of "…" pass, and drome is restarted across a third
 - two jobs granted "…" run, and then the server's description of "…" changes
 - two nodes of two jobs each call it once
 
-**Then** (1751)
+**Then** (1762)
 
 - "…" and "…" are both recorded "…"
 - "…" and "…" are recorded "…"
@@ -14521,6 +14651,7 @@ in the scenarios.
 - every fake claude's "…" is the folder "…" of drome's state directory
 - every fake claude's environment holds "…" as "…"
 - every firing that did not run is recorded as missed, with why
+- every folder of "…" that holds a "…" is listed
 - every intent record names an attempt identity
 - every invocation of "…" has its own intent record
 - every job-log record is present with the same digest, and an erasure record is appended
@@ -14574,6 +14705,7 @@ in the scenarios.
 - every summary request "…" received holds a "…" message beginning "…" and exactly one "…" message
 - every time exactly n execution unit started for it
 - every time exactly n runner claimed the attempt of "…"
+- every tool it lists has a folder and a job of its name
 - every tool it lists is in the MCP server's tool list
 - every version of the Project "…" reads marked deleted, and no such Model is registered
 - exactly n new attempt of "…" starts
@@ -14602,7 +14734,6 @@ in the scenarios.
 - it has a line holding "…" and a line holding "…"
 - it has a line holding both "…" and "…"
 - it has a line holding both "…" and "…" after a line naming the delete
-- it has no folder "…"
 - it holds every record of "…" and of its attempt, in log order, and none of "…"
 - it holds no such line for "…"
 - it holds only the "…" and "…" record of "…", in log order
@@ -14650,8 +14781,13 @@ in the scenarios.
 - it lists all three edges with those strengths
 - it lists every check behind the result with its version and result, matching lineage
 - it lists the edge from "…" with the strength "…"
+- it names "…" alone
+- it names "…" and "…" alone
 - it names "…", "…", "…", "…" and "…", each once
+- it names every suite
+- it names every suite for the first two, and not "…" for the third
 - it names in backticks the arguments "…", "…", "…" and "…"
+- it names no suite
 - it names that input and that check as not checked
 - it passes
 - it reads "…", and the tool's task is "…"
@@ -14788,7 +14924,7 @@ in the scenarios.
 - no fake claude is running
 - no fake claude's environment holds "…"
 - no file of the agora's state directory holds "…"
-- no file under "…", "…" or "…", but "…", "…" and "…", names "…" or "…"
+- no file under "…", "…" or "…", but "…", "…" and the tools' folders, names a path inside a tool's folder
 - no firing of "…" follows
 - no firing of "…" is admitted after "…" suspends it
 - no firing of "…" is recorded after its cancellation
@@ -14811,6 +14947,7 @@ in the scenarios.
 - no output of "…" can be read from the store
 - no output of "…" is published, and no node reads one
 - no output of that attempt can be read from the store
+- no path it lists as read by no suite is under "…", "…", "…", "…" or "…", but "…"
 - no person received anything
 - no probe is recorded
 - no publication names that digest
@@ -15410,6 +15547,9 @@ in the scenarios.
 - the listing of the kind "…" by "…" holds no "…"
 - the listing of the version of "…" the job read gives items n, n and n
 - the loaded attempt's record gives the host's CPUs at least n busy, more than the quiet one's
+- the lock fails, naming "…"
+- the lock fails, naming "…" and "…"
+- the lock passes
 - the log and graph of "…" are unchanged
 - the log names "…" as the change's author
 - the log of "…" gains no record, and the state of "…" still reads "…"
@@ -15615,6 +15755,7 @@ in the scenarios.
 - the registration is refused, the reason naming the field "…"
 - the registration is refused, the reason naming the name "…" as reserved
 - the rejection names "…"
+- the release workflow has a job for each suite, and builds only after the verdict passes
 - the released result still resolves
 - the replacement "…" emits is B
 - the replacement attempt of "…" starts with the GPU

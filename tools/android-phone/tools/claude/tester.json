@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(C:/Windows/System32/OpenSSH/ssh.exe panorama-ci-tester:*)"
+    ],
+    "deny": [
+      "Edit(/code/**)",
+      "Edit(/test/**)",
+      "Edit(/specs/**)",
+      "Edit(/.gitea/**)",
+      "Edit(/.claude/**)",
+      "Edit(/raw/**)",
+      "Edit(/context/**)",
+      "Edit(/intent/**)",
+      "Edit(/OPEN.md)",
+      "Edit(/README.md)",
+      "Edit(/tools/ci/**)",
+      "Edit(/tools/claude/**)",
+      "Edit(/tools/python/**)",
+      "Edit(/tools/SUITES)",
+      "Edit(/tools/academia.pin)",
+      "Edit(/tools/README.md)",
+      "Edit(/tools/academia/**)",
+      "Edit(/tools/jumping-sumo/**)",
+      "Edit(/tools/windows-pc/**)",
+      "Edit(/tools/android-phone/core/**)",
+      "Edit(/tools/android-phone/app/**)",
+      "Edit(/tools/android-phone/gradle/**)",
+      "Edit(/tools/android-phone/build.gradle.kts)",
+      "Edit(/tools/android-phone/settings.gradle.kts)",
+      "Edit(/tools/android-phone/gradle.properties)",
+      "Edit(/tools/android-phone/gradlew)",
+      "Edit(/tools/android-phone/gradlew.bat)",
+      "Edit(/tools/android-phone/specs/**)",
+      "Edit(/tools/android-phone/tools/**)",
+      "Edit(/tools/android-phone/METHOD.md)",
+      "Edit(/tools/android-phone/DESIGN.md)",
+      "Edit(/tools/android-phone/OPEN.md)",
+      "Edit(/tools/android-phone/test/GATE)"
+    ]
+  }
+}

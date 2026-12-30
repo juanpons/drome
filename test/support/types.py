@@ -28,6 +28,9 @@
   judge" (fixes-15).
 - Picture: "a JPEG", "a PNG", "a GIF" or "a WebP", as the kind the test tool server makes (batch
   artifact-read): "jpeg", "png", "gif" or "webp".
+- Suites: the suites a scenario names (area 12.4), "every suite", "no suite", or names in quotes, with
+  "alone" after them or not, kept as written: typed, so that "it names <suites>" cannot swallow a
+  longer wording that begins so (support/suites.py, suites_named).
 - Text: what a node emits as text between quotes, area 8.3's way: "hi" is the two bytes hi, and a
   quote within is escaped, as in "{\"a\": 1}". The text is the same whether behave hands over the
   table cell's backslashes or takes them out.
@@ -173,9 +176,14 @@ def picture(text):
     return text.split()[-1].lower()
 
 
+@parse.with_pattern(r'every suite|no suite|"[^"]+"(?:(?:, | and )"[^"]+")*(?: alone)?')
+def suites(text):
+    return text
+
+
 register_type(Name=name, Word=word, Json=json_object, Kind=kind, Point=point, Membership=membership,
               Ordinal=ordinal, Declares=declares, Rejections=rejections, Output=output,
               Content=content, Level=level, Integrity=integrity, Text=text,
               CacheSupport=cache_support, CacheApplied=cache_applied, Detail=detail,
               ClosingText=closing_text, TooLongForm=too_long_form, CasesJudge=cases_judge,
-              Picture=picture)
+              Picture=picture, Suites=suites)

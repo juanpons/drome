@@ -12416,6 +12416,36 @@ Where the requirements left it to the code:
   `artifact` with `digest` and `receipt`, not the `labels` the command and the MCP tool also
   take.
 
+## As built in batch tools-folders
+
+The tools as folders of drome's repository, each with its own suite: area 12.4's FS-1000 to
+FS-1005 and BS-999 to BS-1005, with FS-960 and BS-954 rewritten, on `specs-tools-folders-v3`
+(2026-12-29; OPEN.md, OQ-84). Tests PR #406 (merged as 13e4e608), build PR #407 (22a1ce90,
+2026-12-29). There was no implementing session: drome's code and API did not change, and the
+picker, the lock and the workflows are the coordinating session's. Main's run 2364 on the merge
+passed every suite: drome's 1,657 of 1,657 in 23 minutes on drome-ci-2, academia's in 37 on
+drome-ci, android-phone's in 3, and windows-pc's and jumping-sumo's in about 1 each. The design is
+the section "The tools' folders and their suites" below. What the build settled:
+
+- **The copy and the renaming are two commits**, b1783754 and 0741debd, so the first can be
+  compared with the four repositories it came from.
+- **Each suite has moved its ref.** `refs/ci/passed/<suite>` was at 22a1ce90 for all five after
+  run 2364. A push to `main` is measured from there.
+- **academia's suite has a runner label of its own**, `academia`, which drome-ci alone carries (the
+  owner, 2026-12-29). So it runs beside drome's while Pc is up, and a push of everything takes
+  about 40 minutes. The label `linux` is drome-ci-2's while Pc is up and drome-ci's too while it is
+  down. drome-ci has to be up for any push's verdict.
+- **Why it left drome-ci-2**: there it took 75 to 101 minutes. `academia-complete` starts a thread
+  for each processor at an endpoint, and llama.cpp's threads spin while they wait for each other,
+  so one other busy program stalls them all. On Pc, 256 tokens took 12.65 s with 10 threads of 10
+  processors and 0.33 s with 9. It is a fault of academia's, issue #408, not mended here.
+- **`suites` is not yet a required check** on `main`: only the spec checks and the lock are. Until
+  the owner sets it, Gitea lets a pull request merge whose suites failed.
+- **Not shown yet**: a release made through `release.yaml` (FS-1004's last sentence), which settles
+  OQ-84; a tool's own release from its folder; and a run cancelled by hand.
+- **BS-717 failed once**, in run 2361 on the build's head, by the test's 5 s window (OPEN.md,
+  OQ-17). The owner merged on it, and the merge's run passed it.
+
 ## The skill `drome-join-conversation`, for batch join-skill
 
 What batch join-skill needs, specified before its test session (the owner, 2026-12-17: "In drome,
@@ -12431,6 +12461,62 @@ skills, and FS-717 and FS-718 naming the three they hold for. `GET /v0/build` li
   `~/.claude/skills/` alone (FS-972): Codex's was not tried.
 - **No new operation, tool or manifest field.** The Conversation the skill creates is as any other, with
   public labels and drome's own agora.
+
+## The tools' folders and their suites, for batch tools-folders
+
+What area 12.4 needs, specified before its test session (OPEN.md, OQ-84). **Meets** FS-960 and
+FS-1000 to FS-1005. drome's code and API do not change.
+
+- **`tools/SUITES`** lists `tool academia`, `tool windows-pc`, `tool android-phone` and `tool jumping-sumo`; and
+  `none` for `raw/`, `context/`, `intent/`, `test/examples/`, `README.md`, `OPEN.md`, `LICENSE`,
+  `NOTICE`, `drome-d.png` and `drome-title.png`. The spec checks run on every push, whatever is
+  picked, so OPEN.md is still checked. Beside the tools, `tools/` keeps drome's own scripts
+  (`ci/`, `claude/`, `python/`); `tools/README.md` says which is which.
+- **The picker**, `tools/python/specs/pick_suites.py`, is standard-library Python over `git
+  diff --no-renames --name-only`. It takes the ref and the commit, and prints a suite a line.
+- **`linux.yaml`** becomes: `pick`; then a job for each suite, run where it was picked; then
+  `suites`, always, the verdict (`pick_suites.py --verdict`). `pick` and `suites` are on the Windows
+  runner, which no long job holds. `suites` is what `main` can require: a job that is skipped may
+  leave a required check waiting, and this one never is.
+
+| Suite | Runner | Runs | Takes |
+|---|---|---|---|
+| `drome` | `linux` | as now | 56 to 61 min on drome-ci, about 22 on drome-ci-2 |
+| `academia` | `academia`, on drome-ci (the owner, 2026-12-29) | its image, its tests, behave and its gate, as now | about 37 min |
+| `android-phone` | `android-phone`, on drome-ci (today panorama's own runner) | its core, behave, its gate and the app, as now | about 2.5 min |
+| `windows-pc` | `windows` | `pytest -n 4 tests`, in a venv of its own | about 1 min |
+| `jumping-sumo` | `windows` | `pytest -n 4 tests`, in a venv of its own | about 1 min |
+
+- **A tool's job runs in a copy of its folder alone**, made with `git archive`, so that a tool
+  that came to need a file outside its folder fails there.
+- **What a suite last passed** on `main` is a ref, `refs/ci/passed/<suite>`, which the suite's
+  job moves to its commit when it passes there.
+- **The tools' spec checks** join drome's in `spec-checks.yaml`, on every push: they take seconds.
+- **A release** runs the same jobs from `release.yaml` with every suite picked. They are copied there
+  from `linux.yaml` by `regen_release.py`, and the spec checks refuse a difference. academia's and
+  android-phone's take `DROME_BIN`, which they have, naming the drome built from the tag. The tools'
+  own releases are `release-academia.yaml` and `release-android-phone.yaml`.
+- **What stays by hand**: academia's scenarios on a real GPU and on the CUDA image, android-phone's on
+  a phone, windows-pc's with a real camera and microphone, and jumping-sumo's with the drone.
+- **The names** (OPEN.md, OQ-84): panorama is `android-phone`, cronica `windows-pc` and piloto
+  `jumping-sumo`: the folder, the suite, the Tool, its skill and its MCP server. A Python package
+  has `_` for `-`, and a setting begins with the name in capitals, as `WINDOWS_PC_TOKEN`. The
+  copy is one commit, exact, and the renaming the next, so that the copy can be compared with
+  the repositories it came from. The Android app keeps its application id, since Android takes a
+  new one for another app; the name it shows changes. Records, run notes, settled questions and
+  tags keep the old names. On a drome that serves, each tool is installed under its new name and
+  what names the old one is changed before the old one is deleted.
+- **Tried on this Gitea** (1.25.4), 2026-12-29, runs 2341 to 2349 on a branch since deleted:
+  a job's outputs decide whether others run; `suites`, with `if: always()`, runs when they are
+  skipped, passes where none was picked, and fails where a picked one failed or ran out of its
+  time, or `pick` failed; a job's own token creates and moves a ref under `refs/ci/`, which
+  starts no run; and cronica's 84 tests and piloto's 45 pass under the Windows runner's account,
+  with no desktop session, in about a minute each with their venv. A run cancelled by hand was
+  not tried.
+- **A skipped job still takes a runner**: Gitea gives it to one of its label, which skips it. So
+  the verdict waits while that runner is busy, up to an hour behind drome's suite, and does not
+  come while it is off. `runs-on` cannot be taken from `pick`'s output to avoid it: Gitea
+  settles it before `pick` has run.
 
 ## Test seams
 

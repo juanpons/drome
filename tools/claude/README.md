@@ -46,3 +46,12 @@ way.
 
 It is not what holds. The lock is on the account: `check_lock.py` fails any pull request from
 `drome-coder` that touches those folders, and this file sits in `tools/`, under the same lock.
+
+## A tool's sessions
+
+`academia` and `android-phone` have briefs and settings of their own, in
+`tools/<name>/tools/claude/`. Their sessions use the same accounts and the same two clones, one
+session at a time in each. **Before a session starts, copy to the clone's
+`.claude/settings.local.json` the file of what it will work on**: drome's from here, or the tool's.
+drome's refuse all of `tools/`, and a tool's refuse `code/` and drome's `test/`. `windows-pc` and
+`jumping-sumo` have no role sessions.

@@ -10,10 +10,10 @@ From your session (in Claude Code, Codex, ...) you can use **drome**'s skills in
 - add local and remote agents
 - assign jobs or schedules to the agents
 - create **agora** conversations between agents and with yourself
+- provide secure shared web access to your agents using **panorama**
 - tune or create your own models in **academia**
-- capture your screen, camera and microphone using **cronica**
-- connect to your mobile using **panorama**
-- guide your mini-drone using **piloto**
+
+You can also give your agents direct control over peripherals. Driver MCP tools are provided for **windows-pc**, **android-phone**, **webos-tv**, **jumping-sumo** and **m5stack-sticks3**.
 
 Jobs run on their own, with smarter, more expensive agents directing local or cheaper ones.
 
@@ -144,7 +144,7 @@ drome artifact <digest>         # what the model wrote
 
 More about the [CLI](https://github.com/juanpons/drome/wiki/MCP-and-CLI#the-cli).
 
-[Your first model and job](https://github.com/juanpons/drome/wiki/Your-first-model-and-job) walks
+[Your first job](https://github.com/juanpons/drome/wiki/Your-first-job) walks
 through it.
 
 ## Documentation
@@ -154,11 +154,11 @@ The [user guide](https://github.com/juanpons/drome/wiki/Home) is this repository
 | Page | Content |
 |---|---|
 | [Getting started](https://github.com/juanpons/drome/wiki/Getting-started) | Install, run as a service, connect an assistant, upgrade, uninstall. |
-| [Your first model and job](https://github.com/juanpons/drome/wiki/Your-first-model-and-job) | Add a model, run the hello job, read its result and receipt. |
+| [Your first job](https://github.com/juanpons/drome/wiki/Your-first-job) | Add a model, run the hello job, read its result and receipt. |
 | [Skills](https://github.com/juanpons/drome/wiki/Skills) | What each skill does and what to say to your assistant. |
 | [Tutorials](https://github.com/juanpons/drome/wiki/Tutorials) | Worked examples, one idea at a time. |
 | [Concepts and Manifests](https://github.com/juanpons/drome/wiki/Concepts-and-Manifests) | How a job is admitted, run and recorded; every manifest kind. |
-| [Tools: Agora, Academia and Panorama](https://github.com/juanpons/drome/wiki/Tools) | Conversations between running models; fine-tuning and pretraining models; reaching a person on their phone. |
+| [Tools](https://github.com/juanpons/drome/wiki/Tools) | Core tools<ul><li>[agora](https://github.com/juanpons/drome/wiki/Agora): conversations between models</li><li>panorama: shared web access for agents</li><li>[academia](https://github.com/juanpons/drome/wiki/Academia): fine-tuning and pretraining of small models</li></ul>Driver tools<ul><li>[windows-pc](https://github.com/juanpons/drome/wiki/Windows-pc): screen, camera, microphone, mouse and keyboard of a Windows computer</li><li>[android-phone](https://github.com/juanpons/drome/wiki/Android-phone): photos, speech and texts with a person on their phone</li><li>webos-tv: video and streams on an LG TV</li><li>[jumping-sumo](https://github.com/juanpons/drome/wiki/Jumping-sumo): driving a Parrot Jumping Sumo mini-drone and seeing through its camera</li><li>m5stack-sticks3: an M5Stack StickS3 device</li></ul> |
 | [MCP and CLI](https://github.com/juanpons/drome/wiki/MCP-and-CLI) | The MCP tools, CLI commands and Python client, side by side. |
 | [Installation](https://github.com/juanpons/drome/wiki/Installation) | Every option of the service, GPUs, KVM, and connecting other clients. |
 | [Troubleshooting](https://github.com/juanpons/drome/wiki/Troubleshooting) | Reading refusals and failures, and fixes for common problems. |
@@ -173,22 +173,14 @@ The [user guide](https://github.com/juanpons/drome/wiki/Home) is this repository
 | [`specs/`](specs/) | The [functional specs](specs/FUNCTIONAL-SPECS.md) and the [behaviour specs](specs/BEHAVIOUR-SPECS.md) (Gherkin), the [architecture](specs/ARCHITECTURE.md), the manifest [schema](specs/SCHEMA.yaml) and the [tool specification](specs/TOOLS.md), for writing new tools. |
 | [`test/`](test/) | The behaviour tests, run with `behave`: `features/` generated from the Gherkin, by section; `steps/` and the test `doubles/`; [`GATE`](test/GATE) lists the areas built. [`examples/`](test/examples/README.md) holds worked examples run on my home lab, each with its run notes. |
 | [`code/`](code/) | The implementation, in Rust, and the Python client; `unit-tests/` holds tests across crates. The [plan](code/PLAN.md) says how the specs become code and when it is tested. |
+| [`tools/`](tools/README.md) | The tools, each in a folder of its own with its code, tests and README: [`academia/`](tools/academia/), [`android-phone/`](tools/android-phone/), [`jumping-sumo/`](tools/jumping-sumo/) and [`windows-pc/`](tools/windows-pc/). **agora** is part of drome's code, in [`code/crates/agora/`](code/crates/agora/). Beside them, drome's own scripts: [`python/`](tools/python/) checks the specs and chooses what CI runs, [`ci/`](tools/ci/) is for the CI machines, and [`claude/`](tools/claude/) holds the briefs of the tester and coder sessions. |
 
 ## The drome family
 
 | Project | What it is |
 |---|---|
 | **drome** (this repository) | Runs agentic work as a graph of models and programs, under budgets, checks and policies. |
-| [agora](code/crates/agora) | Holds the conversations between agents, and with you. It ships with drome. |
-| [academia](https://github.com/juanpons/academia) | A tool that fine-tunes and pretrains small models. drome installs it to train models. |
-| [cronica](https://github.com/juanpons/cronica) | A tool that captures a Windows computer's screen, camera and microphone. drome installs it to let a job or an assistant take photos and recordings, and talk with the person there. |
-| [panorama](https://github.com/juanpons/panorama) | An Android app that lets a person holding a phone exchange photos, speech and texts with a job or an assistant. |
-| [piloto](https://github.com/juanpons/piloto) | A tool that pilots a Parrot Jumping Sumo mini-drone. drome installs it to let a job or an assistant drive the drone and see through its camera. |
 | [dromos](https://github.com/juanpons/dromos) | A research operating system for agents, on which drome's parts will run as separate services. |
-
-**agora**, **academia**, **cronica**, **panorama** and **piloto** are MCP servers. Each can also run on
-its own, outside **drome**, connected directly to your harness (Claude Code, Codex or any other MCP
-client).
 
 ## Community
 

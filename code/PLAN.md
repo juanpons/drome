@@ -145,7 +145,9 @@ it stops, the spec flow decides, and the tests are changed only by a test sessio
 
 ## CI and the gate
 
-Every push runs:
+Every push runs the spec checks, and the suites of what it touches: drome's for anything outside
+the tools' folders, and a tool's own for its folder (FS-1001, OPEN.md, OQ-84). A release of drome
+runs every suite (FS-1004). For drome, that is:
 
 - **On the Windows runner**, as today: the spec checks — numbering and traceability,
   the Gherkin, the schema against its sample manifests, and that every open question is in
@@ -183,7 +185,8 @@ its tag would otherwise pass unseen.
 history because nothing else says which tests a change touches
 ([Anthropic, 2026](https://claude.com/blog/agentic-coding-is-straining-ci-heres-how-we-scaled-test-impact-analysis-at-anthropic);
 outside the corpus). Here the specs say it: the implementing session runs the area it is on by
-tag, and CI runs everything. At 317 scenarios a full run on every push is affordable.
+tag, and CI runs all of drome's suite. The one choice CI makes is between suites, by folder, and
+it is safe because drome uses no file of a tool's folder (FS-960).
 
 ## Beyond one area
 
@@ -298,8 +301,10 @@ is enough for the spec checks and nothing more.
   share, so nothing of Windows is mounted. The objection above holds in part: root in it can
   still mount Pc's `C:`. But nothing that judges drome is on Pc's disk, and the owner accepted
   that an escape acts as the distro's Windows user. The owner starts and stops it by hand; while
-  it is up, drome-ci's runner is stopped, so CI's jobs go to the faster runner. Both carry the
-  label `linux`, and the first step accepts either hostname. The role sessions follow CI: the
+  it is up, drome-ci's runner gives up the label `linux`, so drome's suite goes to the faster
+  runner; while it is down, drome-ci's carries it, and the first step accepts either hostname.
+  academia's suite runs on drome-ci always, whose runner alone carries the label `academia` (the
+  owner, 2026-12-29): so the two suites run side by side while Pc is up. The role sessions follow CI: the
   aliases `drome-ci-tester` and `drome-ci-coder` reach whichever machine is in use (drome-ci-2's
   sshd listens on Pc's address, port 2222, under WSL's mirrored networking, for those two users
   only), and the owner's session switches them only while no role session works, since a
@@ -368,7 +373,8 @@ git user, Gitea could not tell them apart; so each role gets its own account.
   `pull_request_target` — the workflow as `main` has it, so a PR cannot edit its own judge — fails
   any PR from `drome-coder`, or from a `build/` branch, that changes `test/`, `specs/`, `tools/`
   or `.gitea/`. One pull request of `drome-coder`'s passes it: academia's release's, from
-  `academia/<version>`, changing `tools/academia.pin` alone (FS-959). `lock / *` is a required
+  `academia/<version>`, changing `tools/academia.pin` alone (FS-959). In a tool's folder, it locks
+  what judges the tool and not its code (FS-1005). `lock / *` is a required
   check on `main` (2026-09-24), and its first real run, on PR #1, reported and passed. It does not depend on anything inside a session. Gitea's own CODEOWNERS
   and protected file patterns may do the same more tightly, once their behaviour on this
   Gitea version has been tried.
@@ -512,6 +518,8 @@ Decided by the owner, 2026-09-22.
 |---|---|---|
 | `regen_features.py` | Copies each area's Gherkin from BEHAVIOUR-SPECS.md into `test/features/<section>/<area>.feature`, unchanged | step 1 |
 | `check_coverage.py` | Reads behave's JSON report; gives each FS passed, failed or not run; applies `test/GATE`; fails if a scenario of a listed area, or of the area being built, produced no result | layer 3, every push |
+| `pick_suites.py` | Says which suites a push runs, and gives the push its one verdict (FS-1001 to FS-1004) | every push, and a release |
+| `regen_release.py` | Copies linux.yaml's suites into release.yaml, unchanged | after a change of linux.yaml |
 | report upload | Keeps each run's behave report as a Gitea Actions artifact, with a long retention | every push |
 
 - **They live in `tools/python/specs/`**, beside the spec checks.

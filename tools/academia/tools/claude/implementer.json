@@ -1,0 +1,50 @@
+{
+  "permissions": {
+    "allow": [
+      "Read(/specs/**)",
+      "Read(/tools/academia/**)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git switch:*)",
+      "Bash(git merge:*)",
+      "Bash(git archive:*)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(C:/Windows/System32/OpenSSH/ssh.exe drome-ci-coder:*)"
+    ],
+    "deny": [
+      "Edit(/code/**)",
+      "Edit(/test/**)",
+      "Edit(/specs/**)",
+      "Edit(/.gitea/**)",
+      "Edit(/.claude/**)",
+      "Edit(/raw/**)",
+      "Edit(/context/**)",
+      "Edit(/intent/**)",
+      "Edit(/OPEN.md)",
+      "Edit(/README.md)",
+      "Edit(/tools/ci/**)",
+      "Edit(/tools/claude/**)",
+      "Edit(/tools/python/**)",
+      "Edit(/tools/SUITES)",
+      "Edit(/tools/academia.pin)",
+      "Edit(/tools/README.md)",
+      "Edit(/tools/android-phone/**)",
+      "Edit(/tools/jumping-sumo/**)",
+      "Edit(/tools/windows-pc/**)",
+      "Edit(/tools/academia/test/**)",
+      "Edit(/tools/academia/specs/**)",
+      "Edit(/tools/academia/tools/**)",
+      "Edit(/tools/academia/METHOD.md)",
+      "Edit(/tools/academia/DESIGN.md)",
+      "Edit(/tools/academia/OPEN.md)"
+    ]
+  }
+}

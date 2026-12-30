@@ -76,8 +76,11 @@ class AttemptsRecord(unittest.TestCase):
                          ("base@1", None))
 
     def test_the_admitted_policies_are_read(self):
+        log = Log([record(1, "admitted", policies={"owner": "owner@1", "project": None, "job": "p@1"})])
+        self.assertEqual(policies.admitted_versions(log), {"owner": "owner@1", "project": None, "job": "p@1"})
+        # A record from before fixes-20 has no `job`, and the job's policy under `owner` (FS-964).
         log = Log([record(1, "admitted", policies={"owner": "p@1", "project": None})])
-        self.assertEqual(policies.admitted_versions(log), {"owner": "p@1", "project": None})
+        self.assertEqual(policies.admitted_versions(log), {"owner": "p@1", "project": None, "job": "p@1"})
         with self.assertRaisesRegex(AssertionError, "policies"):
             policies.admitted_versions(Log([record(1, "admitted")]))
 

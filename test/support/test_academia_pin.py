@@ -24,7 +24,7 @@ from support import academia_pin as pin  # noqa: E402
 from support import pins  # noqa: E402
 
 DIGEST = "sha256:" + "a" * 64
-# BS-954 searches test/ for these two paths, so they are built here, never written whole.
+# Paths of the search and import tests, built here, never written whole: BS-954 searches test/.
 FOLDER = "/".join(("code", "academia"))
 BUILD = "/".join(("academia", "build.py"))
 
@@ -77,6 +77,16 @@ class PinRead(unittest.TestCase):
                 os.environ.pop(pin.IMAGE_ENV)
             else:
                 os.environ[pin.IMAGE_ENV] = old
+
+
+class Script(unittest.TestCase):
+    def test_it_runs_where_nothing_has_imported_types_before_it(self):
+        # -S: without site-packages, whose .pth files may import Python's own `types` first.
+        env = dict(os.environ, **{pin.IMAGE_ENV: "academia:branch"})
+        r = subprocess.run([sys.executable, "-S", str(Path(pin.__file__))], env=env, capture_output=True,
+                           text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("academia:branch", r.stdout)
 
 
 class SmallImage(unittest.TestCase):

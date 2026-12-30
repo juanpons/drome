@@ -89,11 +89,11 @@ eye = Image.open(os.path.join(HERE, "icon-eye.png")).convert("RGBA")
 print("drome   ", compose(runner, "ΔROME", "title-drome.png"))
 print("dromos  ", compose(runner, "ΔROMOΣ", "title-dromos.png"))
 print("academia", compose(owl, "ACAΔEMIA", "title-academia.png"))
-print("panorama", compose(eye, "ΠANORAMA", "title-panorama.png"))
-print("A", letter_alone("A", "sep-academia.png"), "Π", letter_alone("Π", "sep-panorama.png"))
+print("android-phone", compose(eye, "ANDROID-PHONE", "title-android-phone.png"))
+print("A", letter_alone("A", "sep-academia.png"), "A", letter_alone("A", "sep-android-phone.png"))
 
 # One sheet to look at them together, on white and on a dark page; the old titles first.
-names = ["title-drome.png", "title-dromos.png", "title-academia.png", "title-panorama.png"]
+names = ["title-drome.png", "title-dromos.png", "title-academia.png", "title-android-phone.png"]
 tiles = [("old drome", OLD), ("old dromos", OLD_DROMOS)] + [(n, Image.open(os.path.join(HERE, n))) for n in names]
 W = max(t.width for _, t in tiles) + 40
 for bg, colour in (("white", (255, 255, 255, 255)), ("dark", (13, 17, 23, 255))):

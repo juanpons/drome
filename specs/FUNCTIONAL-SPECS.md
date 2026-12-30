@@ -187,6 +187,8 @@ next exists.
 | 12 | **A tool of its own repository** | | |
 | 12.1 | A Check that calls a Tool | OPEN.md, OQ-79 (4a, A); areas 7.9, 7.12, 11.1 and 11.5 | Drafted below |
 | 12.2 | A node that appends its inputs | OPEN.md, OQ-79 (4a); area 7.1, FS-578 | Drafted below |
+| 12.3 | academia taken by its pin | OPEN.md, OQ-79; areas 7.4, 7.8 and 10.8 | Drafted below |
+| 12.4 | The tools in drome's repository | OPEN.md, OQ-84; area 12.3 | Drafted below |
 
 Cross-cutting areas — policy layers, identity and secrets, cost — are placed where they are
 first needed, not specified up front. Labels were to have a section of their own (decided
@@ -15792,18 +15794,114 @@ the owner's word.
   by the owner, 2026-11-28 (OQ-79, D (a)).
 - **Scenarios:** BS-953.
 
-#### FS-960 — drome's repository holds no academia
+#### FS-960 — drome uses no file of a tool's folder
 
-drome's repository has no `code/academia`, and no file under `code/`, `test/` or `tools/`, but
-`test/examples/` and `test/use-cases/` (choice O) and `test/features/`, which copies the specs'
-Gherkin and so names what this requirement looks for, names a path under it. `code/vm/build.py`
-builds drome-vm's image with code of its own, importing nothing outside `code/vm/` but Python's
-standard library.
+No file under `code/`, `test/` or `tools/` names a path inside a tool's folder (FS-1000), but the
+files of the tools' folders themselves, `test/examples/`, and `test/features/`, which copies the
+specs' Gherkin. So a change inside a tool's folder can change no result of drome's suite, which
+takes academia from its pin (FS-958). `code/vm/build.py` builds drome-vm's image with code of its
+own, importing nothing outside `code/vm/` but Python's standard library.
 
-- **Verify:** list the repository's tree; search `code/`, `test/` and `tools/`, but those three
-  folders, for `code/academia` and `academia/build.py`; and read `code/vm/`'s imports. Passes if
-  there is no `code/academia`, the search finds nothing, and every module `code/vm/` imports is
-  of `code/vm/` or of Python's standard library; fails otherwise. drome-vm's image is built and
-  run by area 1.15's scenarios. Decided by the owner, 2026-11-25 (OQ-79, 7b) and 2026-12-02
-  (O (a)): the examples and UC1 are restarted from scratch after the move.
+- **Verify:** list the repository's files; search those under `code/`, `test/` and `tools/`, but
+  the exceptions above, for `tools/<name>/` of each tool `tools/SUITES` lists; and read
+  `code/vm/`'s imports. Passes if the search finds nothing, and every module `code/vm/` imports
+  is of `code/vm/` or of Python's standard library; fails otherwise. Decided by the owner,
+  2026-11-25 (OQ-79, 7b) and 2026-12-02 (O (a)); rewritten for OQ-84 (1a, 2a), when academia's
+  source came back to the repository as a folder.
 - **Scenarios:** BS-954.
+
+### 12.4 The tools in drome's repository
+
+Each tool made for drome is a folder of `tools/`, with its own specs, tests and versions as it
+had them in a repository of its own (OPEN.md, OQ-84, which changes OQ-79's choice 1). A change
+inside a tool's folder runs that tool's suite and not drome's; a release of drome runs them all.
+
+Terms added here. A **tool's folder** is `tools/<name>/` for a `<name>` that `tools/SUITES`
+lists. A **suite** is drome's, named `drome`, or a tool's, named as its folder. **The picker** is
+`tools/python/specs/pick_suites.py`, which CI asks which suites a push runs.
+
+#### FS-1000 — `tools/SUITES` lists the tools' folders
+
+`tools/SUITES` holds one entry a line, a line that begins with `#` being a comment: `tool <name>`
+for each tool's folder, and `none <path>` for each path that no suite reads, a folder where it
+ends in `/`. Every folder of `tools/` that holds a `tool.yaml`, the manifest a tool brings
+(T-15), is listed. CI has a job for each tool listed, named as the tool, that runs its tests.
+
+- **Verify:** read `tools/SUITES`, the folders of `tools/`, and the jobs of
+  `.gitea/workflows/linux.yaml`. Passes if every `tool` names a folder that exists, every folder
+  of `tools/` with a `tool.yaml` in it is listed, each listed tool has a job of its name, and
+  no `none` path is under `code/`, `specs/`, `tools/`, `.gitea/` or `test/`, but
+  `test/examples/`; fails otherwise. OQ-84, 1a, 3a and 4a.
+- **Scenarios:** BS-999.
+
+#### FS-1001 — A change runs the suites of what it touches
+
+Given the files a change adds, alters, deletes or moves, a moved file counting at both its paths,
+the picker names: a tool's suite for a file in that tool's folder; no suite for a file under a
+`none` path; every suite for `tools/SUITES`, the picker itself or a file under `.gitea/`, since
+these decide what runs; and drome's suite for any other file, `tools/academia.pin` and a folder
+of `tools/` that is not listed among them. A file inside a tool's folder never names drome's
+suite. Where the picker cannot tell what changed, it names every suite.
+
+- **Verify:** in a repository of the test's own, run the picker on changes of each kind, on two
+  kinds at once, and against a commit the repository does not hold. Passes if it names exactly
+  the suites above each time, and every suite in the last case; fails otherwise. OQ-84, 2a
+  and 3a.
+- **Scenarios:** BS-1000, BS-1001.
+
+#### FS-1002 — A change is measured from what its suite last passed
+
+On a branch, the picker compares the pushed commit with the commit where the branch left `main`,
+not with the push before: a branch that changed `code/` runs drome's suite at every push, though
+its last push changed only a tool. On `main`, it takes each suite on its own, and compares with
+the newest commit of `main` where that suite passed, so that a run that failed, was cancelled or
+was skipped leaves its files to be tested by the next one. Where no such commit is recorded, the
+suite runs.
+
+- **Verify:** in a repository of the test's own, run the picker on (1) a branch whose first
+  commit changes `code/` and whose second changes one tool; (2) `main`, after a change of `code/`
+  whose suite did not pass and a later change of one tool; (3) `main`, after a change of `code/`
+  whose suite passed and a later change of one tool; and (4) `main` with no pass recorded. Passes
+  if (1) and (2) name drome's suite and the tool's, (3) the tool's alone, and (4) every suite;
+  fails otherwise. OQ-84, 3a.
+- **Scenarios:** BS-1002.
+
+#### FS-1003 — A push has one verdict, whatever was picked
+
+CI ends with a job, `suites`, that runs on every push and gives the push's verdict from the
+suites picked and each one's result. It passes where every suite picked passed, and where none
+was picked. A picked suite that failed, was cancelled, was skipped or gave no result fails it. It
+prints the suites that ran and those that did not.
+
+- **Verify:** give the verdict a set of picked suites and results of each kind. Passes if it
+  passes for the two cases above and fails for each other, naming the suite; fails otherwise.
+  OQ-84, 3a.
+- **Scenarios:** BS-1003.
+
+#### FS-1004 — A release of drome runs every suite before it builds
+
+For a tag `drome-v<version>`, or `-rc<n>`, the picker names every suite, whatever changed. The
+release workflow runs them on the tagged commit, the tools' suites that run `drome tool check`
+taking the drome built from that commit in place of the one they pin, and builds the archive only
+after the verdict of FS-1003 passes. A tag of a tool's release, `<name>-v<version>`, runs none
+of drome's.
+
+- **Verify:** run the picker for `refs/tags/drome-v9.9.9`, `refs/tags/drome-v9.9.9-rc1` and
+  `refs/tags/academia-v9.9.9`; and read `.gitea/workflows/release.yaml`. Passes if the first two
+  name every suite and the third does not name drome's, the job that builds needs the verdict's
+  job, and the workflow has a job for each suite; fails otherwise. That the runs happen is shown
+  by the first release made through it, in its run note. OQ-84, 5a and 6a.
+- **Scenarios:** BS-1004.
+
+#### FS-1005 — The lock knows a tool's code from what judges it
+
+`drome-coder` may change a tool's folder, but its `test/`, `specs/`, `tools/`, `METHOD.md`,
+`DESIGN.md` and `OPEN.md`, which the lock keeps from it as it keeps drome's. A folder of `tools/`
+that `tools/SUITES` does not list is locked whole, and so is everything else under `tools/`,
+but the pin's bump (FS-959). The list the lock reads is the base's, not the pull request's.
+
+- **Verify:** run the lock's check with the author `drome-coder` on a branch `build/x` changing
+  a file of a tool's code; one of its specs, its tests and its method; one of a folder that is
+  not listed; and one of a new folder that the same pull request lists. Passes if the first
+  passes and each other fails, naming the locked files; fails otherwise. OQ-84, 1a.
+- **Scenarios:** BS-1005.

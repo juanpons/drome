@@ -189,6 +189,273 @@ Skills page and Concepts describe the skill's new parts and `drome-output answer
 
 ## Architecture
 
+### OQ-84 — The tools in folders of drome's repository
+*Opened 2026-12-29 by the owner: "i am reconsidering the current git structure of drome tools. as
+more tools are added, it becomes confusing." The tools left, or were born outside, because "of the
+time any change takes in drome due to extensive testing".*
+This reopens OQ-79's choices 1 and 7b. Four tools now have a repository each: academia, panorama,
+cronica and piloto. The owner's proposal: each in a folder of `tools/`, as a direct copy, the
+wikis apart; a change to a tool does not start drome's whole suite; a release tests everything.
+**Measured**, 2026-12-29, from CI's runs:
+- drome's suite takes 56 to 61 minutes on drome-ci and about 22 on drome-ci-2, and runs on the
+  branch and again on `main`.
+- academia's CI takes about 22 minutes and panorama's about 2.5. cronica (84 tests) and piloto
+  (45) have no CI; each one's tests take about a minute on desktop.
+- A scratch copy with the four under `tools/` passed the spec checks of drome, academia and
+  panorama, and cronica's and piloto's tests. CI itself was not tried.
+
+**What it gains.** One place for the code, the issues and the pull requests. It saves no test
+time against today: a tool's change already starts nothing of drome's.
+**To choose:**
+1. **Which folders.** (a) academia, panorama, cronica and piloto; the agora stays in
+   `code/crates`, and dromos, an operating system and no tool, in its own repository; (b) dromos
+   too.
+2. **The academia drome's suite runs.** (a) The released image `tools/academia.pin` names, as
+   now; (b) one built from the folder, so that every change of academia's starts drome's suite.
+3. **What a change runs.** (a) The suites of the folders it touches, drome's for any file that is
+   in no tool's folder, and none for a short list of paths no suite reads; (b) as (a), with no
+   such list, so that a README starts the suite unless its commit says `[skip ci]`.
+4. **CI for cronica and piloto** (the owner, 2026-12-29: "maybe we should also add ci to piloto
+   and cronica"). (a) Their own tests, on the Windows runner; (b) those and `drome tool check`,
+   which needs drome's Linux binary to reach a server on Windows; (c) none.
+5. **What a release tests.** (a) Every tag `drome-v*`, candidates too, runs every suite before it
+   builds, the tools' against the drome of that tag; (b) the final tag alone, a candidate relying
+   on `main`'s runs as now.
+6. **A change of drome's that breaks a tool.** (a) It shows at the release (5); (b) a change of
+   `specs/TOOLS.md` or of the tool check also runs the tools' suites against that build.
+7. **The history.** (a) A direct copy in one commit that names each repository and commit it came
+   from; the old repositories stay, archived, with their history, tags and releases; (b) `git
+   subtree`, which brings the histories into drome's.
+8. **The wikis.** A wiki belongs to its repository, and archiving a repository on GitHub makes
+   its wiki read-only. (a) The tools' pages move into drome's wiki, and then the old repositories
+   are archived; (b) the old repositories stay open to carry their wikis.
+
+**Recommended** by the coordinating session, 2026-12-29: (a) in all eight. 2a is what makes 3a
+safe: drome's suite reads nothing of a tool's folder, which FS-960 now requires and a scenario
+checks. 6a is the owner's own rule, "only when a release is compiled everything should be
+tested"; its cost is that such a fault is found late.
+**Decided by the owner**, 2026-12-29, as recommended: 1a to 8a ("Approve the draft"). The agora
+stays because drome starts it and is built and tested with its source (FS-823). Specified as area
+12.4, FS-1000 to FS-1005, with FS-960 and BS-954 rewritten; tagged `specs-tools-folders-v1`.
+`code/PLAN.md` changes with the workflows, when they are built. Nothing has moved yet.
+**The names, decided by the owner**, 2026-12-29: "stop using greek names for the tools, as i add
+more tools it becomes strange. i think the tools should be called by device name, like drivers.
+that except drome, dromos, agora and academia." A tool is named after the device at its other
+end, as specifically as its code requires: panorama becomes **`android-phone`**, cronica
+**`windows-pc`** and piloto **`jumping-sumo`** ("Use these names"). They are renamed as they move,
+in a commit after the copy. Above, the old names stand as they were when the question was asked.
+**Tried**, the same day: the four things CI had to be shown to do work, and a skipped job still
+waits for its runner (ARCHITECTURE.md, "The tools' folders and their suites"). Both are in
+`specs-tools-folders-v2`.
+**Built** 2026-12-29 in batch tools-folders: tests PR #406, build PR #407, merged as 22a1ce90;
+ARCHITECTURE.md, "As built in batch tools-folders". Of 8a, the old repositories and their wikis
+are still to be moved and archived, and the tools reinstalled under their new names, each step
+with the owner.
+**Settled by** area 12.4 built and one release made through it. The release is still to come.
+
+### OQ-85 — panorama: agents read the internet
+*Cited from this file alone, until its areas are specified.*
+*Opened 2026-12-29 by the owner: "i want to add a new tool that will give the agents read access
+to internet via playwright. it will be an integral part of drome, same as agora. written in Rust.
+the name will be panorama ( old panorama is being renamed to android-phone )."*
+No node can read the web today: a unit reaches drome's gateway and its tool proxy alone (FS-51).
+In entries dated before this one, "panorama" is the phone tool, now `android-phone` (OQ-84).
+
+**What it changes.**
+- OQ-79 had tools "installable in runtime, not be integrated in the code". panorama is drome's
+  own, as the agora is, by the owner's word above.
+- The agora is no Tool and is granted to no node. panorama's calls are granted to nodes, so it is
+  also one of drome's own Tools, as the ssh Tool is (area 1.14). Those list no calls (FS-870);
+  panorama does, so that requirement changes.
+- FS-252 has every outbound connection recorded. One call of panorama's opens many, to hosts no
+  manifest names.
+
+**To choose:**
+1. **Its form.** (a) A crate of its own, `code/crates/panorama`, with one binary, an MCP server
+   that depends on nothing of drome and can be used without it; drome starts it as it starts the
+   agora, ships it in the same archive and supplies its Tool; a node reaches it only if granted
+   it, and no browser runs before the first call; (b) part of drome's own binary.
+2. **What drives the browser.** (a) Playwright, through the crate `playwright-rs`, its version
+   pinned and kept behind an interface of our own; Playwright's server needs Node.js, which stays
+   in the browser's image; (b) `chromiumoxide`, with no Node.js and Chromium only, where waiting
+   for a page and turning it into text are ours to write.
+   **Chosen** by the owner, 2026-12-29: (a) ("ok for playwright").
+3. **Where the browser runs.** (a) In a container unit whose only way out is a proxy of
+   panorama's, which refuses the local network, drome's host and every other address that is not
+   public, checked on the address a name resolves to, and records each destination; (b) on
+   drome's host, as drome's user.
+4. **What an agent can do.** The first proposal was to open pages only.
+   **Chosen** by the owner, 2026-12-29: "the agent should be able to interact with the page". The
+   calls proposed are `open`, `click`, `type`, `select`, `scroll`, `back`, `screenshot`, `submit`
+   and `close`. All but `close` answer with the page: its text, with a reference on each element
+   a later call can name, or for `screenshot` a picture. `open` answers a page id that later calls
+   name; each opened page has a clean browser session of its own, and ends at `close` or after a
+   time unused. Not offered: signing in to accounts, passwords, payment details, uploads and
+   downloads.
+5. **What a click may send.** (a) GET and HEAD requests go through; any other is stopped, and the
+   answer names its method and destination. `submit`, of class `acts`, lets the requests of one
+   click through, and waits for approval, since the node has read untrusted content (FS-165); on
+   sites the owner lists, other methods go through without it; (b) every click sends what it likes.
+   **Chosen** by the owner, 2026-12-29: (a) ("Wait for approval").
+6. **What its pages are trusted as.** (a) `untrusted` and `outside-provenance`, and granted only in
+   a project the owner has approved it for (FS-157, FS-307, FS-308); (b) `untrusted`, with no
+   approval for each project.
+7. **Private content.** (a) An address, and anything typed, can carry content out, so a node that
+   has read `private` content makes no call of panorama's unless its policy allows it (FS-162);
+   (b) no check beyond today's.
+8. **Search.** (a) None of its own at first: an agent starts from an address, and may use a site's
+   own search; a search service's API is a later question; (b) a `search` call from the start.
+
+**Decided by the owner**, 2026-12-29, as recommended by the coordinating session: (a) in 1, 3, 6, 7
+and 8 ("Approve the draft").
+
+**Known limits of 5a.** A site that loads its content by POST does not work until it is listed. A
+site can change something on a GET; with no account signed in, the harm is limited. WebSockets are
+stopped too, since what they carry has no method. A page can end while an approval waits, and
+the agent then opens it again.
+
+**Tried**, 2026-12-29, on homelab (`playwright-rs` 0.22.0, Playwright 1.65.2, Chromium 159), in a
+unit with drome's own settings from `units.rs`:
+- **Playwright runs in the unit** with a proxy on a socket as its only way out. Its driver speaks
+  over the unit's standard input and output, as a Tool drome starts does. 2a stands.
+- **Isolation holds.** From the unit nothing was reached directly. The proxy refused the 13 local
+  and private addresses tried, among them names that resolve to one and other spellings of
+  127.0.0.1, and let `example.com` through.
+- **Chromium's own sandbox needs one change.** drome's units refuse the system call `unshare`, and
+  with it refused the browser does not start sandboxed. With that one call allowed it does: each
+  page's process is in user, network and process namespaces of its own.
+- **Playwright alone does not stop every send.** Of 28 routes a page can use, 27 were seen to reach
+  the test site with nothing blocked. With Playwright's blocking and no service workers, five got
+  through: a beacon and a `fetch` sent as the page closes, a shared worker's POST, `fetchLater`,
+  and a worker's WebSocket. With service workers on, their WebSocket did too.
+- **A proxy that looks inside stops them all**, over HTTP and HTTPS. It ends each HTTPS connection
+  itself, with a certificate only this browser trusts, reads the method, and checks the real
+  site's certificate: it refused one expired, one self-signed and one for another name. An approval
+  let one named request through, once.
+- **Not shown:** the Reporting API's route never reached the site even with nothing blocked, so
+  that it is stopped was not seen.
+- **Its limits.** The unit's 512 MiB and 256 processes were enough for one page at a time: 254 MB
+  for a long Wikipedia article, 317 MB for a GitHub page.
+- **Times.** About 1 s from nothing to a first test page, and 1 to 4 s for the public pages.
+- **Sizes.** Playwright's image is 947 MiB to download and 2.4 GiB unpacked, with three browsers.
+  With headless Chromium alone it is about 560 MiB and 1.4 GiB, before removing anything else.
+- **A page as text can be long:** 1,560 characters for `example.com`, 75,000 for a GitHub page and
+  511,000 for the Wikipedia article.
+- **Rust.** drome-ci has 1.98.1, above the 1.95 the crate needs. drome-ci-2 was off; its last
+  recorded version is 1.99.1.
+
+**What it changed, to choose:**
+9. **Where a send is stopped.** (a) At both: Playwright's blocking, which can tell the agent what was
+   stopped and leave it on its page, and a proxy that looks inside every connection, which is what
+   holds; (b) at Playwright alone, with the five routes above open.
+   The cost of (a): panorama reads the content of HTTPS pages in its own proxy, on drome's host,
+   and some sites may refuse a connection that is not a browser's own.
+10. **The sandbox.** (a) `unshare` allowed in panorama's unit alone; (b) Chromium without its own
+   sandbox, the unit being the only wall.
+11. **A long page.** (a) A call answers at most a set number of characters, says how much is left,
+   and a later call reads on; (b) the whole page, whatever its length.
+
+12. **Seeing the browser work.** The browser has no window.
+   **Chosen** by the owner, 2026-12-29: a live view, optional ("let's do live view, optional"): a
+   local page of panorama's that shows a browser page as it changes, for watching only, off unless
+   the owner turns it on. Not tried in the trial.
+   Left to choose: (a) a request to approve a `submit` also carries a picture of the page, live
+   view or not; (b) it carries the request's method, address and content alone.
+13. **Showing what an agent made.** **Chosen** by the owner, 2026-12-29: a call `show` ("yes to show,
+   this way agent can display an artifact it has created to the owner or other agents and they can
+   update it in real time"). It takes Markdown or HTML, by its text or as an artifact, and opens it
+   as a page that has no way to the internet, so nothing in it can send it out. `file://` addresses
+   stay refused. Not tried in the trial.
+14. **Several agents at one panorama**, asked by the owner the same day. One panorama serves every
+   agent of its drome. **Chosen** by the owner, 2026-12-29: "i would like pages to be shareable, as
+   a conversation in agora. the owner decides who gets access." Read here as every page, a web page
+   and a shown one:
+   - **A page is private to the agent that opened it** unless it is a shared page.
+   - **It is as close to a Conversation as a page can be** ("i want this to be as close to agora as
+     possible, for consistency"; six differences of an earlier draft removed the same day, "Remove
+     all six").
+   - **A shared page is registered in a project by name, as a Conversation is.** Any node of a job
+     of that project joins it by declaring it, as FS-400 has it, and may then read, click, type and
+     replace content; there is no list of nodes ("for a job they all get access like in agora").
+     Joining is declared in the job, never at run time.
+   - **Who joins** is as FS-401 has it: no program, fanned-out node, check, fuse or declassify node.
+   - **The owner joins and leaves, and lets their session in**, as FS-462 to FS-464 have it, and no
+     one else joins. Joined, each uses the page through the CLI, the API or drome's MCP server. The
+     live view (12) is for watching only.
+   - **Members are told of a change** as they are pushed a message (FS-403): a member's next request
+     says the page changed, its number and who changed it, and not the page's content, which may be
+     long. A member can wait for the next change, within a limit of the policy's, as `drome_wait`
+     does (FS-460).
+   - **Every change is signed** as a post is (FS-456, FS-466): the node, the owner or the session.
+   - **A shared page may name the panorama that holds it**, by an `endpoint` and a `credential`, as
+     a Conversation names its agora (FS-824); one outside the owner's custody is approved first
+     (FS-835). People elsewhere take part through such a panorama, as they do through an agora.
+   - **It keeps labels as a Conversation does.** Who reads it takes them, and content they do not
+     allow is not put on it.
+   - **One change at a time.** Each change gives the page a new number. A click or an edit made
+     from an older number is refused, and the agent reads the page again.
+   Left to choose: (a) a unit for the browser of each shared page and one for each attempt's private
+   pages, so that a hostile page reaches no other, with a limit the owner sets on how many run at
+   once; (b) one browser for all.
+   What stays different from a Conversation, because a page is not one: private pages, reached by a
+   node granted the Tool; more calls than a post and a wait; the refusal of a change made from an
+   older number; no way back to an earlier state of a web page, where a shown page keeps its
+   versions; and the owner's approvals, of panorama for a project (6a) and of each `submit` (5a),
+   since what a web page holds is a stranger's.
+   Approving a node's `submit` stays the owner's on a shared page, whoever clicked. The owner may
+   give the answer through their session, which passes it on `as` `owner` once the owner has said so
+   in chat, as for any approval (FS-523, FS-524); the session never approves as itself. A `submit`
+   the session makes itself is a direct call, which drome does not hold (FS-933).
+
+**The browser** is Chromium alone, the only one tried; Playwright is what drives it.
+
+**Decided by the owner**, 2026-12-29, as recommended by the coordinating session: (a) in 9 to 12 and
+in 14 ("Approve the draft").
+
+**Tried again**, 2026-12-29, on homelab, in the same unit. The members of a page were stand-ins
+in the trial's own program, not nodes of a job: joining, labels and drome's approvals were not
+tried.
+- **The live view works** (12). It is Playwright's own stream of pictures, sent on as a page an
+  ordinary browser shows; it was watched from desktop through a tunnel. Two viewers saw each of 12
+  changes within 86 ms; a still page sends nothing; scrolling a long page sent 13 pictures a
+  second of 80 KB. Turned off, none is made. It answered nothing but a GET at an address holding a
+  secret word, under its own host name; all seven other requests tried were refused.
+- **`show` works** (13). Markdown came out formatted, its button worked, and new content was on the
+  page in 25 ms. Of 30 ways a page can reach a site, all 30 did with the way open and none with it
+  shut, by the proxy alone or with Playwright's blocking too. No shown page reached a file. Asked
+  directly, the browser does open `file://` and `view-source:file://` addresses, of its unit's own
+  files, so panorama itself takes `http` and `https` addresses alone.
+- **A shared page works** (14). Of two changes from one number the second was refused, and its
+  maker was told who made the first. Eight members made 40 changes at once: none was lost, and
+  each was signed. They were refused 147 times on the way, each then reading again. A waiting
+  member was woken at once.
+- **A page can change by itself, with no number to show it.** A button read as "Cancel" became
+  "Delete" before the click, and the click pressed Delete. With the element's words compared
+  before the click, it was refused.
+- **An approval binds to the request, not to the click** (5, 12). The click is made, its request is
+  held before it leaves, and what is approved is that request: its method, address and content.
+  Allowed after 20 seconds held, it arrived once; denied, it did not, and the agent stayed on its
+  page; with other content than was approved, it was stopped. A page that said 10 and sent 9999 was
+  shown sending 9999.
+- **The picture needs the browser's own command.** Playwright's picture waits while a request is
+  held and never came; the browser's took 16 ms at most. It is taken at once, since the page can
+  repaint itself while it waits.
+- **A long page works** (11). 335,799 and 511,112 characters were read in 17 and 26 parts of at most
+  20,000, which joined were the page as it was read, though it changed meanwhile. A reference
+  from the last part still worked.
+
+**What the specs take from it**, each a detail of a choice already made, approved by the owner the
+same day ("Approve the results"):
+- A click is refused where its element's words are not those the agent read, on a private page too.
+- `submit` is a click whose request is held, and the approval shows its content beside the picture.
+- `open` takes `http` and `https` addresses alone.
+- A part of a page is cut from the page as it was read, and never from the page as it is.
+
+**Order.** After batch tools-folders lands: it renames the old panorama and changes the same
+workflows. Before drome serves the new one on homelab, the installed Tool and skill named
+`panorama` are removed there and installed again as `android-phone`.
+**Settled by** its areas specified, built and closed.
+
 ### OQ-6 — Placement across hosts
 Units and detail logs on more than one machine, and where the store lives when units and store do
 not share a host.
@@ -3532,3 +3799,8 @@ did not boot within 600 s. drome's log has the agent unit started at 10:29:37 an
 until the scenario stopped it; the same tree had passed all 1,560 in run 2010 on that machine,
 forty minutes before. The owner, 2026-12-08: "Pc tends to fail timing tests because it is a
 shared machine". The run's second attempt passed all 1,560, and batch fixes-20 was closed on it.
+On 2026-12-29, in batch tools-folders: BS-717's row for area 1.1 failed alone in run 2361, on
+drome-ci-2, 1,656 of 1,657. The Check's unit, which lives 5 s, ran and passed, but the test never
+saw it: containerd took 2 to 7 s to clean up units at that time. The scenario had failed on that
+machine on 2026-12-08 too (run 2030). It passed in main's run 2364 on the merge. The place to look
+is the test's 5 s window, which a longer-lived unit would widen.

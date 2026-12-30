@@ -16,3 +16,6 @@ lean-toolchain text eol=lf
 *.html -text
 # The one upstream doc stored with CRLF; converting it would break the byte-for-byte copy
 raw/langchain/docs/src/oss/langchain/philosophy.mdx -text
+# Read by the picker and the lock on every machine
+tools/SUITES text eol=lf
+tools/academia.pin text eol=lf

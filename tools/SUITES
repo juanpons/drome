@@ -1,0 +1,20 @@
+# The folders of tools/ that are tools, and what no suite reads (FUNCTIONAL-SPECS.md, FS-1000).
+# CI asks tools/python/specs/pick_suites.py which suites a push runs, and it reads this file.
+#
+# tool <name>: tools/<name>/ is a tool, with its own specs and tests, run by the job <name> of
+# .gitea/workflows/linux.yaml and release.yaml.
+tool academia
+tool android-phone
+tool jumping-sumo
+tool windows-pc
+# none <path>: no suite reads it; a folder ends in /.
+none raw/
+none context/
+none intent/
+none test/examples/
+none README.md
+none OPEN.md
+none LICENSE
+none NOTICE
+none drome-d.png
+none drome-title.png

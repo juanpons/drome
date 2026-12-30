@@ -1,7 +1,7 @@
 @area-12.3
 Feature: academia taken by its pin
   drome names the academia it uses in one file, takes that release's image by its digest from the
-  registry, lets the release's pull request move it, and holds no academia of its own.
+  registry, lets the release's pull request move it, and uses no source of academia's.
 
   @BS-950 @FS-957
   Scenario: The pin names a release, and the suite runs it
@@ -41,8 +41,7 @@ Feature: academia taken by its pin
       | "build/x"         | "tools/academia.pin" alone                                  | it fails, naming "tools/academia.pin"                                      |
 
   @BS-954 @FS-960
-  Scenario: drome's repository holds no academia
+  Scenario: drome uses no file of a tool's folder
     When drome's repository is read
-    Then it has no folder "code/academia"
-    And no file under "code/", "test/" or "tools/", but "test/examples/", "test/use-cases/" and "test/features/", names "code/academia" or "academia/build.py"
+    Then no file under "code/", "test/" or "tools/", but "test/examples/", "test/features/" and the tools' folders, names a path inside a tool's folder
     And every module "code/vm/" imports is of "code/vm/" or of Python's standard library

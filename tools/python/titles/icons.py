@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Draws the owl (academia) and the eye (panorama) on a disc in the colours of drome's runner.
+"""Draws the owl (academia) and the eye (android-phone) on a disc in the colours of drome's runner.
 Writes icon-owl.png and icon-eye.png (600 px) beside this file."""
 import math, os, random
 from PIL import Image, ImageDraw, ImageFilter
@@ -110,7 +110,7 @@ def owl():
 
 def eye():
     im, d, field = disc()
-    # panorama's mark (its launcher's path, 24 units wide): an almond, an iris, a pupil.
+    # android-phone's mark (its launcher's path, 24 units wide): an almond, an iris, a pupil.
     k = field * 1.62 / 22.0
     ox, oy = C - 12 * k, C - 12 * k
 

@@ -28,12 +28,18 @@ its digest (FUNCTIONAL-SPECS.md, FS-957 and FS-958; area 12.3).
 
 Standard library only, as run_parallel.py, which runs it, is.
 """
-import os
-import re
-import shutil
-import subprocess
 import sys
-from pathlib import Path
+
+if __name__ == "__main__":
+    # Run as a script, its own folder comes first on the path, and support/types.py there would be
+    # imported for Python's own `types`.
+    del sys.path[0]
+
+import os  # noqa: E402
+import re  # noqa: E402
+import shutil  # noqa: E402
+import subprocess  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PIN = ROOT / "tools" / "academia.pin"

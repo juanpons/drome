@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """academia taken by its pin (BEHAVIOUR-SPECS.md, 12.3; FS-957 to FS-960): drome names the academia it
 uses in tools/academia.pin, the suite takes that release's image by its digest from the registry, the lock
-lets the release's pull request move the pin, and drome's repository holds no academia of its own.
+lets the release's pull request move the pin, and drome uses no file of a tool's folder.
 
 How each scenario is set up, and what its words are read as, is support/pins.py's docstring; how the
 suite takes academia is support/academia_pin.py's.
@@ -16,7 +16,7 @@ from behave import given, then, when  # noqa: E402
 
 from support import academia as ac  # noqa: E402
 from support import academia_pin as ap  # noqa: E402
-from support import pins  # noqa: E402
+from support import pins, suites  # noqa: E402
 from support import types  # noqa: E402,F401
 
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -24,11 +24,6 @@ DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")
 
 def no_problems(what, problems):
     assert not problems, f"{what}: " + "; ".join(problems)
-
-
-def quoted(text):
-    """The words of a list such as `"a", "b" and "c"`."""
-    return re.findall(r'"([^"]*)"', text)
 
 
 # --- BS-950: the pin names a release, and the suite runs it
@@ -50,7 +45,7 @@ def read_of(w):
 def names_each_once(context, keys):
     lines, _ = read_of(context.world)
     names = [k for k, _ in lines]
-    want = quoted(keys)
+    want = pins.quoted(keys)
     problems = [f"it names {k!r} {names.count(k)} times" for k in want if names.count(k) != 1]
     no_problems(f"the pin names {names}", problems)
 
@@ -198,14 +193,15 @@ def nothing_downloaded(context, image):
     no_problems("taking academia from that pin again", problems + pins.holds_problems(w))
 
 
-# --- BS-953: the lock lets the pin's bump through, and only it
+# --- BS-953: the lock lets the pin's bump through, and only it. "It passes" and "it fails, naming ..."
+# are BS-1003's of the push's verdict too (steps/suites.py).
 
 
 @given('a pull request of "{author:Name}" from the branch "{branch}", changing {files}')
 def pull_request(context, author, branch, files):
     if author != pins.CODER:
         raise AssertionError(f"the lock's exception is {pins.CODER}'s, not {author}'s")
-    changed = quoted(files)
+    changed = pins.quoted(files)
     if not changed or not files.rstrip().endswith(("alone", '"')):
         raise AssertionError(f"the step changes files named in quotes, not {files!r}")
     pins.pull_request(context.world, branch, changed)
@@ -217,21 +213,16 @@ def lock_checks(context):
 
 
 @then('it passes')
-def lock_passes(context):
-    got = pins.lock_result(context.world)
-    assert got["status"] == 0, f"the lock exited {got['status']}: {(got['out'] + got['err']).strip()[-800:]!r}"
+def judge_passes(context):
+    no_problems(*pins.passes(context.world))
 
 
 @then('it fails, naming {files}')
-def lock_fails(context, files):
-    got = pins.lock_result(context.world)
-    text = got["out"] + got["err"]
-    problems = [] if got["status"] != 0 else ["it passed"]
-    problems += [f"it does not name {f}" for f in quoted(files) if f not in text]
-    no_problems(f"the lock, which exited {got['status']} and wrote {text.strip()[-800:]!r}", problems)
+def judge_fails(context, files):
+    no_problems(*pins.fails(context.world, pins.quoted(files)))
 
 
-# --- BS-954: drome's repository holds no academia
+# --- BS-954: drome uses no file of a tool's folder
 
 
 @when("drome's repository is read")
@@ -239,22 +230,14 @@ def repository_read(context):
     pins.repository_read(context.world)
 
 
-@then('it has no folder "{folder}"')
-def no_folder(context, folder):
+@then("no file under {roots}, but {but} and the tools' folders, names a path inside a tool's folder")
+def no_file_names(context, roots, but):
     files = pins.files_read(context.world)
-    under = [f for f in files if f.startswith(folder.rstrip("/") + "/")]
-    problems = []
-    if (pins.ROOT / folder).is_dir():
-        problems.append(f"{folder} is a folder")
-    if under:
-        problems.append(f"it holds {len(under)} files under it, such as {under[:5]}")
-    no_problems("drome's repository", problems)
-
-
-@then('no file under {roots}, but {but}, names {paths}')
-def no_file_names(context, roots, but, paths):
-    files = pins.files_read(context.world)
-    got = pins.naming(files, quoted(roots), quoted(but), quoted(paths))
+    tools, _ = suites.listed()
+    if not tools:
+        raise AssertionError(f"{suites.LIST} lists no tool")
+    folders = [f"tools/{t}/" for t in tools]
+    got = pins.naming(files, pins.quoted(roots), [*pins.quoted(but), *folders], folders)
     no_problems("drome's repository", [f"{f} names {', '.join(p)}" for f, p in sorted(got.items())])
 
 
