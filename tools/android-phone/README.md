@@ -15,7 +15,7 @@ one.
 
 ## Status
 
-**Alpha.** The current release is `panorama-v0.1.0`. The service and the Android app are built,
+**Alpha.** The current release is `android-phone-v0.1.0`. The service and the Android app are built,
 and so are the template and the skill that drome installs android-phone with. The service is covered
 by the behaviour tests. The app was tried by hand on one phone, on Android 13. The released app is
 a debug build. Speech is recognised on the phone, in English only.
@@ -27,15 +27,15 @@ USB. Download the app and its sums, check the app, turn on USB debugging on the 
 install it:
 
 ```bash
-curl -fLO https://github.com/juanpons/panorama/releases/download/panorama-v0.1.0/panorama-0.1.0.apk
-curl -fLO https://github.com/juanpons/panorama/releases/download/panorama-v0.1.0/SHA256SUMS
+curl -fLO https://github.com/juanpons/drome/releases/download/android-phone-v0.1.0/panorama-0.1.0.apk
+curl -fLO https://github.com/juanpons/drome/releases/download/android-phone-v0.1.0/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 adb install -r panorama-0.1.0.apk
 ```
 
 `sha256sum` must answer `panorama-0.1.0.apk: OK`. If it doesn't, don't install the file.
 
-This release is from before the app's new name: it, its Tool and its skill are called `panorama`.
+The app in this release is from before its new name: it, its Tool and its skill are called `panorama`.
 
 Open the app on the phone and switch **Serving** on. The main screen shows the address
 connections reach, on port 8770: `http://<phone>:8770/mcp`.
